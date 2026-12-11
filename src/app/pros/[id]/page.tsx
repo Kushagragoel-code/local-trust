@@ -4,6 +4,7 @@ import { getStore } from '@/lib/store';
 import { getCurrentLanguage } from '@/lib/session';
 import { formatInrFromPaise, formatIstDateTime, t } from '@/lib/i18n';
 import { StatusBadge } from '@/components/AppShell';
+import { ProReviewsList } from '@/components/ProReviewsList';
 
 export default async function ProfessionalPublicProfilePage({
   params,
@@ -139,9 +140,13 @@ export default async function ProfessionalPublicProfilePage({
                   <p className="text-xs text-[var(--lt-ink-muted)]">{offering.cancellationRule}</p>
                 </div>
                 <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
-                  <div className="text-sm font-medium text-[var(--lt-ink)] lt-tabular">
-                    {t(lang, 'visitFee')}: {formatInrFromPaise(offering.visitFeePaise)}
-                    {offering.fixedPricePaise !== null && ` • ${t(lang, 'fixedPrice')}: ${formatInrFromPaise(offering.fixedPricePaise)}`}
+                  <div className="text-sm font-medium text-[var(--lt-ink)]">
+                    {lang === 'hi' ? 'जांच के बाद शुल्क' : 'Quote after inspection'}
+                    <span className="block text-xs font-normal text-[var(--lt-ink-muted)]">
+                      {lang === 'hi'
+                        ? 'कारीगर काम देखने के बाद ऐप में कोटेशन भेजेंगे'
+                        : 'Charges requested in app after on-site inspection'}
+                    </span>
                   </div>
                   <Link
                     href={`/book?proId=${pro.userId}&serviceId=${offering.serviceId}&kind=scheduled`}
@@ -163,22 +168,11 @@ export default async function ProfessionalPublicProfilePage({
         <h2 className="font-medium text-lg text-[var(--lt-ink)]">
           {lang === 'hi' ? 'पूरे कामों की समीक्षाएं' : 'Completed-job Reviews'}
         </h2>
-        {proReviews.length === 0 ? (
-          <p className="text-sm text-[var(--lt-ink-muted)]">{lang === 'hi' ? 'अभी कोई समीक्षा नहीं है।' : 'No completed-job reviews yet.'}</p>
-        ) : (
-          <div className="space-y-3">
-            {proReviews.map((rev) => (
-              <div key={rev.id} className="border-t border-[var(--lt-border)] pt-3.5 first:border-t-0 first:pt-0">
-                <div className="flex items-center gap-2 text-sm font-medium text-[var(--lt-ink)] lt-tabular">
-                  <CheckCircle2 className="w-4 h-4 text-[var(--lt-verified-fg)]" strokeWidth={1.6} aria-hidden="true" />
-                  <span>{rev.rating} / 5</span>
-                  <span className="text-xs text-[var(--lt-ink-muted)] font-normal">{formatIstDateTime(rev.createdAt)}</span>
-                </div>
-                <p className="text-sm text-[var(--lt-ink-secondary)] mt-1">{rev.comment}</p>
-              </div>
-            ))}
-          </div>
-        )}
+        <ProReviewsList
+          reviews={proReviews}
+          totalRatingsCount={pro.ratingCount}
+          lang={lang}
+        />
       </section>
     </div>
   );

@@ -27,6 +27,9 @@ export default async function ProJobDetailPage({ params }: { params: Promise<{ i
   const svc = store.services.get(booking.serviceId);
   const customerUser = store.users.get(booking.customerId);
   const payment = Array.from(store.paymentRecords.values()).find((p) => p.bookingId === booking.id);
+  const latestQuote = Array.from(store.quotes.values())
+    .filter((q) => q.bookingId === booking.id)
+    .sort((a, b) => b.versionNumber - a.versionNumber)[0];
   const addressDisplay =
     booking.status === 'requested'
       ? `${booking.localitySnapshot} (${lang === 'hi' ? 'स्वीकार करने के बाद पूरा पता दिखेगा' : 'exact address revealed after acceptance'})`
@@ -66,6 +69,7 @@ export default async function ProJobDetailPage({ params }: { params: Promise<{ i
         booking={booking}
         customerPhone={customerUser?.phoneE164 ?? undefined}
         payment={payment}
+        latestQuote={latestQuote}
         lang={lang}
       />
     </div>

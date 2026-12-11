@@ -33,6 +33,8 @@ export function CustomerBookingActions({
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [caseSummary, setCaseSummary] = useState('');
+  const [caseError, setCaseError] = useState<string | null>(null);
+  const [caseSuccess, setCaseSuccess] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -145,8 +147,18 @@ export function CustomerBookingActions({
 
   async function openHelpCase() {
     if (busy) return;
+    setCaseError(null);
+    setCaseSuccess(null);
+    const trimmed = caseSummary.trim();
+    if (trimmed.length < 10) {
+      setCaseError(
+        lang === 'hi'
+          ? 'कृपया अपनी समस्या का विवरण कम से कम 10 अक्षरों में लिखें।'
+          : 'Please enter at least 10 characters describing your issue.'
+      );
+      return;
+    }
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch('/api/admin', {
         method: 'POST',
@@ -155,21 +167,21 @@ export function CustomerBookingActions({
           intent: 'open_case',
           bookingId: booking.id,
           category: 'quality_rework',
-          summary: caseSummary.trim() || 'Customer requested support review',
+          summary: trimmed,
         }),
       });
       const data = await res.json();
-      if (!res.ok || !data.ok) setFeedback(formatErrorMessage(lang, data?.error));
+      if (!res.ok || !data.ok) setCaseError(formatErrorMessage(lang, data?.error));
       else {
         setCaseSummary('');
-        setFeedback(
+        setCaseSuccess(
           lang === 'hi'
             ? `केस ${data.complaint.id} दर्ज हो गया। 48 घंटे में सहायता मिलेगी।`
             : `Case ${data.complaint.id} opened. Support responds within 48 hours.`
         );
       }
     } catch {
-      setFeedback(formatErrorMessage(lang, 'NETWORK_ERROR'));
+      setCaseError(formatErrorMessage(lang, 'NETWORK_ERROR'));
     } finally {
       setBusy(false);
     }
@@ -389,17 +401,63 @@ export function CustomerBookingActions({
       )}
 
       <div className="lt-card p-6 space-y-3">
-        <h3 className="font-medium text-sm text-[var(--lt-ink)]">{t(lang, 'getHelp')}</h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-medium text-sm text-[var(--lt-ink)]">{t(lang, 'getHelp')}</h3>
+          <span className="text-[11px] text-[var(--lt-ink-muted)] lt-tabular">
+            {lang === 'hi' ? `न्यूनतम 10 अक्षर (${caseSummary.trim().length}/10)` : `Min 10 characters (${caseSummary.trim().length}/10)`}
+          </span>
+        </div>
+
+        {/* Preset issue chips */}
+        <div className="flex flex-wrap gap-1.5">
+          {(lang === 'hi'
+            ? [
+                'कारीगर समय पर नहीं पहुंचे / देरी हो रही है',
+                'काम की गुणवत्ता ठीक नहीं है, दोबारा जांच चाहिए',
+                'भुगतान या रसीद में अंतर है',
+                'कोटेशन राशि को लेकर समस्या है',
+              ]
+            : [
+                'Professional is running late / no-show',
+                'Workmanship issue — reinspection needed',
+                'Payment or receipt mismatch',
+                'Disagreement on quoted amount',
+              ]
+          ).map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => {
+                setCaseSummary(preset);
+                setCaseError(null);
+              }}
+              className="rounded-full border border-[var(--lt-border)] bg-[var(--lt-surface-muted)] px-3 py-1 text-xs text-[var(--lt-ink-secondary)] hover:text-[var(--lt-ink)] hover:border-[var(--lt-border-strong)]"
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+
         <div className="flex flex-wrap gap-2.5">
           <input
             id="customer-case-summary"
             name="caseSummary"
             type="text"
             aria-label={lang === 'hi' ? 'समस्या का विवरण' : 'Issue summary'}
-            placeholder={lang === 'hi' ? 'समस्या लिखें (7-दिन कार्य सहायता)' : 'Describe issue (7-day workmanship window)'}
+            aria-invalid={Boolean(caseError)}
+            placeholder={
+              lang === 'hi'
+                ? 'समस्या लिखें (उदा. कारीगर देर से आए या काम अधूरा है)'
+                : 'Describe your issue (e.g., Professional is late or work needs rework)'
+            }
             value={caseSummary}
-            onChange={(e) => setCaseSummary(e.target.value)}
-            className="lt-input flex-1 min-w-[220px] px-3.5 py-2 text-sm min-h-[44px]"
+            onChange={(e) => {
+              setCaseSummary(e.target.value);
+              if (caseError) setCaseError(null);
+            }}
+            className={`lt-input flex-1 min-w-[220px] px-3.5 py-2 text-sm min-h-[44px] ${
+              caseError ? 'border-[var(--lt-danger-border)]' : ''
+            }`}
           />
           <button
             type="button"
@@ -410,6 +468,17 @@ export function CustomerBookingActions({
             {t(lang, 'getHelp')}
           </button>
         </div>
+
+        {caseError && (
+          <p role="alert" className="text-xs text-[var(--lt-danger-fg)] font-medium">
+            {caseError}
+          </p>
+        )}
+        {caseSuccess && (
+          <p role="status" className="text-xs text-[var(--lt-verified-fg)] font-medium">
+            {caseSuccess}
+          </p>
+        )}
       </div>
 
       {chatOpen && (

@@ -47,7 +47,6 @@ export default async function ProProfilePage() {
               </div>
               <div className="text-right font-medium text-[var(--lt-ink)] lt-tabular">
                 {t(lang, 'visitFee')}: {formatInrFromPaise(s.visitFeePaise)}
-                {s.fixedPricePaise !== null && ` • ${t(lang, 'fixedPrice')}: ${formatInrFromPaise(s.fixedPricePaise)}`}
               </div>
             </div>
           );

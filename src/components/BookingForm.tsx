@@ -171,10 +171,10 @@ export function BookingForm(props: {
         <div className="font-medium text-[var(--lt-ink)]">
           {props.professionalName} • {props.serviceName}
         </div>
-        <div className="text-[var(--lt-ink-secondary)] lt-tabular">
-          {t(lang, 'visitFee')}: <strong className="font-medium text-[var(--lt-ink)]">{formatInrFromPaise(props.visitFeePaise)}</strong>
-          {props.visitFeeCredited ? (lang === 'hi' ? ' (काम होने पर बिल में घटेगा)' : ' (credited if work proceeds)') : ''}
-          {props.fixedPricePaise !== null && ` • ${t(lang, 'fixedPrice')}: ${formatInrFromPaise(props.fixedPricePaise)}`}
+        <div className="text-[var(--lt-ink-secondary)]">
+          {lang === 'hi'
+            ? 'पहले जांच होगी — कारीगर समस्या देखकर ऐप में शुल्क का अनुरोध भेजेंगे, जिसे आप स्वीकार या अस्वीकार कर सकते हैं।'
+            : 'Inspection first — the professional will inspect on-site and request charges in the app for you to approve or decline.'}
         </div>
         <div className="text-xs text-[var(--lt-ink-muted)]">
           {lang === 'hi' ? 'स्वीकृति से पहले आपका पूरा पता गुप्त रहेगा।' : 'Exact address stays hidden until accepted.'}

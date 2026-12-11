@@ -3,18 +3,17 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-  Phone,
-  MessageSquare,
   MapPin,
   Star,
   ShieldCheck,
   ArrowRight,
   Briefcase,
   CheckCircle2,
+  FileText,
 } from 'lucide-react';
 import type { BookingKind, Language, ProfessionalProfile, ProfessionalService } from '@/modules/types';
 import { formatDistanceKm } from '@/lib/geo';
-import { formatInrFromPaise, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { StatusBadge } from '@/components/AppShell';
 
 function getInitials(name: string): string {
@@ -35,8 +34,6 @@ export function WorkerProfileCard({
   bookingKind,
   selectedSlotIso,
   lang,
-  onCall,
-  onChat,
 }: {
   professional: ProfessionalProfile;
   serviceOffering: ProfessionalService;
@@ -46,8 +43,6 @@ export function WorkerProfileCard({
   bookingKind: BookingKind;
   selectedSlotIso: string;
   lang: Language;
-  onCall: () => void;
-  onChat: () => void;
 }) {
   const initials = getInitials(professional.displayName);
 
@@ -102,8 +97,8 @@ export function WorkerProfileCard({
         <p className="text-xs sm:text-sm font-medium text-[var(--lt-ink)]">{serviceOffering.taskScope}</p>
       </div>
 
-      {/* Key Metrics Strip: Distance / Visit Fee / Price */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3 text-center">
+      {/* Key Metrics Strip: Distance + Inspection-first Pricing Policy */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 text-center">
         <div className="rounded-[16px] border border-[var(--lt-border)] bg-[var(--lt-surface-muted)] p-3">
           <div className="text-[11px] text-[var(--lt-ink-muted)] flex items-center justify-center gap-1">
             <MapPin className="w-3.5 h-3.5 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
@@ -117,88 +112,41 @@ export function WorkerProfileCard({
           </div>
         </div>
 
-        <div className="rounded-[16px] border border-[var(--lt-border)] bg-[var(--lt-surface-muted)] p-3">
-          <div className="text-[11px] text-[var(--lt-ink-muted)]">{t(lang, 'visitFee')}</div>
-          <div className="font-medium text-sm sm:text-base text-[var(--lt-ink)] mt-0.5 lt-tabular">
-            {formatInrFromPaise(serviceOffering.visitFeePaise)}
+        <div className="lt-card-dark rounded-[16px] p-3 flex flex-col justify-center">
+          <div className="text-[11px] text-[var(--lt-card-contrast-muted)] flex items-center justify-center gap-1">
+            <FileText className="w-3.5 h-3.5" strokeWidth={1.6} aria-hidden="true" />
+            <span>{lang === 'hi' ? 'जांच के बाद शुल्क' : 'Quote after inspect'}</span>
           </div>
-          <div className="text-[11px] text-[var(--lt-verified-fg)]">
-            {serviceOffering.visitFeeCredited
-              ? lang === 'hi'
-                ? 'बिल में घटेगा'
-                : 'Credited'
-              : lang === 'hi'
-                ? 'न्यूनतम'
-                : 'Base fee'}
-          </div>
-        </div>
-
-        <div className="lt-card-dark rounded-[16px] p-3">
-          <div className="text-[11px] text-[var(--lt-card-contrast-muted)]">
-            {serviceOffering.fixedPricePaise !== null
-              ? t(lang, 'fixedPrice')
-              : lang === 'hi'
-                ? 'कोटेशन'
-                : 'Quote'}
-          </div>
-          <div className="font-medium text-sm sm:text-base text-[var(--lt-card-contrast-fg)] mt-0.5 lt-tabular">
-            {serviceOffering.fixedPricePaise !== null
-              ? formatInrFromPaise(serviceOffering.fixedPricePaise)
-              : lang === 'hi'
-                ? 'जांच के बाद'
-                : 'On inspect'}
-          </div>
-          <div className="text-[11px] text-[var(--lt-card-contrast-muted)]">
-            {lang === 'hi' ? 'तय काम' : 'Clear scope'}
+          <div className="font-medium text-xs sm:text-sm text-[var(--lt-card-contrast-fg)] mt-1">
+            {lang === 'hi' ? 'ऐप में सहमति/अस्वीकृति' : 'Approve or deny in app'}
           </div>
         </div>
       </div>
 
-      {/* Mobile-Friendly Actions */}
-      <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-        <div className="grid grid-cols-2 sm:flex gap-2.5">
-          <button
-            type="button"
-            onClick={onCall}
-            className="lt-btn-secondary min-h-[48px] px-4 py-2.5 text-sm"
-          >
-            <Phone className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
-            {t(lang, 'callPro')}
-          </button>
-          <button
-            type="button"
-            onClick={onChat}
-            className="lt-btn-secondary min-h-[48px] px-4 py-2.5 text-sm"
-          >
-            <MessageSquare className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
-            {t(lang, 'chatPro')}
-          </button>
-        </div>
-
-        <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:ml-auto">
-          <Link
-            href={`/pros/${professional.userId}`}
-            className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--lt-border-strong)] bg-[var(--lt-surface-muted)] px-4 py-2.5 text-sm font-medium text-[var(--lt-ink)] hover:bg-[var(--lt-surface-raised)] transition-colors"
-          >
-            <ShieldCheck className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
-            {t(lang, 'viewProfile')}
-          </Link>
-          <Link
-            href={`/book?proId=${professional.userId}&serviceId=${serviceOffering.serviceId}&kind=${bookingKind}&slot=${encodeURIComponent(selectedSlotIso)}`}
-            className="lt-btn-primary min-h-[48px] pl-5 pr-2 py-2 text-sm sm:text-base"
-          >
-            <span>
-              {bookingKind === 'scheduled'
-                ? lang === 'hi'
-                  ? 'समय बुक करें'
-                  : 'Schedule Slot'
-                : t(lang, 'selectPro')}
-            </span>
-            <span className="w-8 h-8 rounded-full bg-[var(--lt-accent-fg)] text-[var(--lt-accent)] inline-flex items-center justify-center">
-              <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-          </Link>
-        </div>
+      {/* Pre-booking Actions: View Profile + Book Slot (Call & Chat unlocked after booking) */}
+      <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-1 sm:justify-end">
+        <Link
+          href={`/pros/${professional.userId}`}
+          className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--lt-border-strong)] bg-[var(--lt-surface-muted)] px-4 py-2.5 text-sm font-medium text-[var(--lt-ink)] hover:bg-[var(--lt-surface-raised)] transition-colors"
+        >
+          <ShieldCheck className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
+          {t(lang, 'viewProfile')}
+        </Link>
+        <Link
+          href={`/book?proId=${professional.userId}&serviceId=${serviceOffering.serviceId}&kind=${bookingKind}&slot=${encodeURIComponent(selectedSlotIso)}`}
+          className="lt-btn-primary min-h-[48px] pl-5 pr-2 py-2 text-sm sm:text-base"
+        >
+          <span>
+            {bookingKind === 'scheduled'
+              ? lang === 'hi'
+                ? 'यह समय बुक करें'
+                : 'Book this slot'
+              : t(lang, 'selectPro')}
+          </span>
+          <span className="w-8 h-8 rounded-full bg-[var(--lt-accent-fg)] text-[var(--lt-accent)] inline-flex items-center justify-center">
+            <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+        </Link>
       </div>
     </article>
   );

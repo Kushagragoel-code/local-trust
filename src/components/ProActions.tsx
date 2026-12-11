@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Power, MessageSquare, Phone, CheckCircle2, Navigation, FileText } from 'lucide-react';
-import type { Booking, Language, PaymentRecord } from '@/modules/types';
-import { formatErrorMessage, t } from '@/lib/i18n';
+import type { Booking, Language, PaymentRecord, Quote } from '@/modules/types';
+import { formatErrorMessage, formatInrFromPaise, t } from '@/lib/i18n';
 import { ChatDrawer } from '@/components/ChatDrawer';
 
 export function ProOnlineToggle({
@@ -80,11 +80,13 @@ export function ProJobActions({
   booking,
   customerPhone,
   payment,
+  latestQuote,
   lang,
 }: {
   booking: Booking;
   customerPhone?: string;
   payment?: PaymentRecord;
+  latestQuote?: Quote;
   lang: Language;
 }) {
   const router = useRouter();
@@ -92,6 +94,8 @@ export function ProJobActions({
   const [scope, setScope] = useState('');
   const [labourInr, setLabourInr] = useState('450');
   const [materialsInr, setMaterialsInr] = useState('250');
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [quoteSuccess, setQuoteSuccess] = useState<string | null>(null);
   const [summary, setSummary] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -119,24 +123,43 @@ export function ProJobActions({
 
   async function submitQuote() {
     if (busy) return;
+    setQuoteError(null);
+    setQuoteSuccess(null);
+    const trimmedScope = scope.trim();
+    if (trimmedScope.length < 5) {
+      setQuoteError(
+        lang === 'hi'
+          ? 'कृपया काम का विवरण लिखें (कम से कम 5 अक्षर)।'
+          : 'Please describe the repair scope (at least 5 characters).'
+      );
+      return;
+    }
     setBusy(true);
-    setError(null);
     try {
       const res = await fetch('/api/quotes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           bookingId: booking.id,
-          scopeDescription: scope.trim() || (lang === 'hi' ? 'जांच के बाद तय काम' : 'Inspection repair scope'),
+          scopeDescription: trimmedScope,
           labourPaise: Math.max(0, Math.round(Number(labourInr || 0) * 100)),
           materialsPaise: Math.max(0, Math.round(Number(materialsInr || 0) * 100)),
         }),
       });
       const data = await res.json();
-      if (!res.ok || !data.ok) setError(formatErrorMessage(lang, data?.error));
-      else router.refresh();
+      if (!res.ok || !data.ok) {
+        setQuoteError(formatErrorMessage(lang, data?.error));
+      } else {
+        setScope('');
+        setQuoteSuccess(
+          lang === 'hi'
+            ? `कोटेशन v${data.quote.versionNumber} ग्राहक को भेज दिया गया।`
+            : `Quote v${data.quote.versionNumber} sent to customer for approval.`
+        );
+        router.refresh();
+      }
     } catch {
-      setError(formatErrorMessage(lang, 'NETWORK_ERROR'));
+      setQuoteError(formatErrorMessage(lang, 'NETWORK_ERROR'));
     } finally {
       setBusy(false);
     }
@@ -243,67 +266,135 @@ export function ProJobActions({
         </div>
       )}
 
-      {booking.priceMode === 'inspection' &&
-        ['arrived', 'awaiting_quote_approval', 'in_progress'].includes(booking.status) && (
-        <div className="lt-card p-6 space-y-4">
-          <h3 className="font-medium text-[var(--lt-ink)] flex items-center gap-2">
-            <FileText className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
-            {t(lang, 'sendQuote')}
-          </h3>
-          <div>
-            <label htmlFor="pro-quote-scope" className="block text-xs text-[var(--lt-ink-muted)] mb-1.5">
-              {lang === 'hi' ? 'काम का विवरण' : 'Scope description'}
-            </label>
-            <input
-              id="pro-quote-scope"
-              name="scopeDescription"
-              type="text"
-              placeholder={lang === 'hi' ? 'काम का विवरण (जैसे ब्रास एंगल वाल्व बदलना)' : 'Scope description'}
-              value={scope}
-              onChange={(e) => setScope(e.target.value)}
-              className="lt-input w-full px-3.5 py-2 text-sm min-h-[44px]"
-            />
+      {latestQuote && latestQuote.status === 'sent' && (
+        <div className="rounded-[20px] border border-[var(--lt-warn-border)] bg-[var(--lt-warn-bg)] p-5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-medium text-[var(--lt-warn-fg)]">
+              {lang === 'hi'
+                ? `भेजा गया कोटेशन v${latestQuote.versionNumber} (ग्राहक की मंजूरी बाकी)`
+                : `Submitted Quote v${latestQuote.versionNumber} (Awaiting Customer Approval)`}
+            </h3>
+            <span className="font-semibold text-base text-[var(--lt-warn-fg)] lt-tabular">
+              {formatInrFromPaise(latestQuote.totalPaise)}
+            </span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="pro-quote-labour" className="block text-xs text-[var(--lt-ink-muted)] mb-1.5">
-                {lang === 'hi' ? 'मेहनताना (INR)' : 'Labour (INR)'}
-              </label>
-              <input
-                id="pro-quote-labour"
-                name="labourInr"
-                type="number"
-                min={0}
-                value={labourInr}
-                onChange={(e) => setLabourInr(e.target.value)}
-                className="lt-input w-full px-3.5 py-2 text-sm min-h-[44px] lt-tabular"
-              />
-            </div>
-            <div>
-              <label htmlFor="pro-quote-materials" className="block text-xs text-[var(--lt-ink-muted)] mb-1.5">
-                {lang === 'hi' ? 'सामान की कीमत (INR)' : 'Materials (INR)'}
-              </label>
-              <input
-                id="pro-quote-materials"
-                name="materialsInr"
-                type="number"
-                min={0}
-                value={materialsInr}
-                onChange={(e) => setMaterialsInr(e.target.value)}
-                className="lt-input w-full px-3.5 py-2 text-sm min-h-[44px] lt-tabular"
-              />
-            </div>
+          <p className="text-sm text-[var(--lt-warn-fg)]/90">{latestQuote.scopeDescription}</p>
+          <div className="text-xs text-[var(--lt-warn-fg)]/80 lt-tabular">
+            {lang === 'hi' ? 'मेहनताना' : 'Labour'}: {formatInrFromPaise(latestQuote.labourPaise)} •{' '}
+            {lang === 'hi' ? 'सामान' : 'Materials'}: {formatInrFromPaise(latestQuote.materialsPaise)}
+            {latestQuote.visitFeeCreditPaise > 0 &&
+              ` • ${lang === 'hi' ? 'विज़िट शुल्क छूट' : 'Visit fee credit'}: -${formatInrFromPaise(latestQuote.visitFeeCreditPaise)}`}
           </div>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={submitQuote}
-            className="lt-btn-primary px-6 py-2.5 text-sm disabled:opacity-50"
-          >
-            {t(lang, 'sendQuote')}
-          </button>
         </div>
       )}
+
+      {booking.priceMode === 'inspection' &&
+        ['arrived', 'awaiting_quote_approval', 'in_progress'].includes(booking.status) && (() => {
+          const labourPaise = Math.max(0, Math.round(Number(labourInr || 0) * 100));
+          const materialsPaise = Math.max(0, Math.round(Number(materialsInr || 0) * 100));
+          const creditPaise = booking.visitFeeCredited ? booking.disclosedVisitFeePaise : 0;
+          const liveTotalPaise = Math.max(0, labourPaise + materialsPaise - creditPaise);
+          const nextVersion = latestQuote ? latestQuote.versionNumber + 1 : 1;
+
+          return (
+            <div className="lt-card p-6 space-y-4">
+              <h3 className="font-medium text-[var(--lt-ink)] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
+                {latestQuote
+                  ? lang === 'hi'
+                    ? `संशोधित कोटेशन भेजें (v${nextVersion})`
+                    : `Send Revised Quote (v${nextVersion})`
+                  : t(lang, 'sendQuote')}
+              </h3>
+              <div>
+                <label htmlFor="pro-quote-scope" className="block text-xs text-[var(--lt-ink-muted)] mb-1.5">
+                  {lang === 'hi' ? 'काम का विवरण (अनिवार्य)' : 'Scope description (required)'}
+                </label>
+                <input
+                  id="pro-quote-scope"
+                  name="scopeDescription"
+                  type="text"
+                  aria-invalid={Boolean(quoteError)}
+                  placeholder={lang === 'hi' ? 'काम का विवरण (जैसे ब्रास एंगल वाल्व बदलना)' : 'e.g., Replace leaking brass angle valve'}
+                  value={scope}
+                  onChange={(e) => {
+                    setScope(e.target.value);
+                    if (quoteError) setQuoteError(null);
+                  }}
+                  className={`lt-input w-full px-3.5 py-2 text-sm min-h-[44px] ${
+                    quoteError ? 'border-[var(--lt-danger-border)]' : ''
+                  }`}
+                />
+                {quoteError && (
+                  <p role="alert" className="text-xs text-[var(--lt-danger-fg)] font-medium mt-1.5">
+                    {quoteError}
+                  </p>
+                )}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="pro-quote-labour" className="block text-xs text-[var(--lt-ink-muted)] mb-1.5">
+                    {lang === 'hi' ? 'मेहनताना (INR)' : 'Labour (INR)'}
+                  </label>
+                  <input
+                    id="pro-quote-labour"
+                    name="labourInr"
+                    type="number"
+                    min={0}
+                    value={labourInr}
+                    onChange={(e) => setLabourInr(e.target.value)}
+                    className="lt-input w-full px-3.5 py-2 text-sm min-h-[44px] lt-tabular"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="pro-quote-materials" className="block text-xs text-[var(--lt-ink-muted)] mb-1.5">
+                    {lang === 'hi' ? 'सामान की कीमत (INR)' : 'Materials (INR)'}
+                  </label>
+                  <input
+                    id="pro-quote-materials"
+                    name="materialsInr"
+                    type="number"
+                    min={0}
+                    value={materialsInr}
+                    onChange={(e) => setMaterialsInr(e.target.value)}
+                    className="lt-input w-full px-3.5 py-2 text-sm min-h-[44px] lt-tabular"
+                  />
+                </div>
+              </div>
+
+              {/* Live Total Estimate */}
+              <div className="rounded-[14px] bg-[var(--lt-surface-muted)] border border-[var(--lt-border)] p-3.5 flex flex-wrap items-center justify-between gap-2 text-sm lt-tabular">
+                <div className="text-xs text-[var(--lt-ink-secondary)]">
+                  {lang === 'hi' ? 'अनुमानित कुल राशि' : 'Total Estimate'}
+                  {creditPaise > 0 &&
+                    ` (${lang === 'hi' ? 'विज़िट शुल्क' : 'visit fee'} -${formatInrFromPaise(creditPaise)} ${lang === 'hi' ? 'घटाकर' : 'credited'})`}
+                </div>
+                <strong className="text-base font-semibold text-[var(--lt-ink)]">
+                  {formatInrFromPaise(liveTotalPaise)}
+                </strong>
+              </div>
+
+              {quoteSuccess && (
+                <p role="status" className="text-xs text-[var(--lt-verified-fg)] font-medium">
+                  {quoteSuccess}
+                </p>
+              )}
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={submitQuote}
+                className="lt-btn-primary px-6 py-2.5 text-sm disabled:opacity-50"
+              >
+                {latestQuote
+                  ? lang === 'hi'
+                    ? `कोटेशन v${nextVersion} भेजें`
+                    : `Send Quote v${nextVersion}`
+                  : t(lang, 'sendQuote')}
+              </button>
+            </div>
+          );
+        })()}
 
       {booking.status === 'in_progress' && (
         <div className="rounded-[20px] border border-[var(--lt-verified-border)] bg-[var(--lt-verified-bg)] p-6 space-y-3">

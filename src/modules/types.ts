@@ -83,7 +83,7 @@ export interface User {
 
 export interface Category {
   id: string;
-  slug: 'electrician' | 'plumber' | 'carpentry' | 'painting' | 'masonry';
+  slug: string;
   nameEn: string;
   nameHi: string;
   isActive: boolean;
@@ -302,6 +302,8 @@ export interface Review {
   professionalId: string;
   rating: number;
   comment: string;
+  reviewerLabel?: string;
+  serviceName?: string;
   createdAt: string;
 }
 

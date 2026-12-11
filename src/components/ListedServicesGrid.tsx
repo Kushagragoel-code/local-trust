@@ -40,7 +40,8 @@ export function ListedServicesGrid({
     );
   });
 
-  const actionLabel = lang === 'hi' ? 'कारीगर देखें' : 'View pros';
+  const actionLabel =
+    lang === 'hi' ? 'उपलब्धता देखें व बुक करें →' : 'Check availability & book →';
 
   return (
     <div className="space-y-6">
@@ -69,17 +70,8 @@ export function ListedServicesGrid({
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((svc) => {
-            const isFixed = svc.priceMode === 'fixed' && svc.minFixedPricePaise !== null;
-            const primaryPrice = isFixed
-              ? formatInrFromPaise(svc.minFixedPricePaise!)
-              : formatInrFromPaise(svc.minVisitFeePaise);
-            const priceLabel = isFixed
-              ? lang === 'hi'
-                ? 'तय शुल्क'
-                : 'Fixed price'
-              : lang === 'hi'
-                ? 'जांच शुल्क'
-                : 'Visit fee';
+            const primaryPrice = lang === 'hi' ? 'जांच के बाद' : 'Post-inspect';
+            const priceLabel = lang === 'hi' ? 'ऐप में कोटेशन' : 'Quote in app';
             const durationText = lang === 'hi' ? `${svc.durationMin} मि` : `${svc.durationMin} min`;
             const prosText =
               lang === 'hi'

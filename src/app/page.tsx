@@ -61,7 +61,7 @@ export default async function HomePage() {
         durationMin: svc.defaultDurationMin,
         prosCount: offerings.length,
         minVisitFeePaise,
-        minFixedPricePaise,
+        minFixedPricePaise: null,
         imageSrc: `/images/services/${svc.id}.jpg`,
       };
     });

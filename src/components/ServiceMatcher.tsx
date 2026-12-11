@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Phone, Calendar, Clock, Navigation, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Calendar, Clock, Navigation } from 'lucide-react';
 import type { BookingKind, Language, ProfessionalProfile, ProfessionalService } from '@/modules/types';
 import { formatDistanceKm } from '@/lib/geo';
 import { formatErrorMessage, t } from '@/lib/i18n';
-import { ChatDrawer } from '@/components/ChatDrawer';
 import { WorkerProfileCard } from '@/components/WorkerProfileCard';
 
 interface MatchItem {
@@ -26,37 +25,78 @@ function formatPhoneDisplay(phone?: string | null): string {
   return phone;
 }
 
-function buildScheduleSlots(lang: Language): Array<{ label: string; iso: string }> {
-  const now = new Date();
-  const baseHours = [10, 12, 14, 16, 18];
-  const slots: Array<{ label: string; iso: string }> = [];
+interface DateOption {
+  dateKey: string; // YYYY-MM-DD in local/IST
+  dayShort: string;
+  dateLabel: string;
+}
 
-  for (const offsetDay of [0, 1]) {
-    const dayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDay);
-    const dayLabel =
-      offsetDay === 0
+interface TimeSlotOption {
+  hour: number;
+  label: string;
+  period: 'morning' | 'afternoon' | 'evening';
+  iso: string;
+  disabled: boolean;
+}
+
+function toDateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function buildDateOptions(lang: Language): DateOption[] {
+  const now = new Date();
+  const opts: DateOption[] = [];
+  for (let offset = 0; offset < 4; offset++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const dayShort =
+      offset === 0
         ? lang === 'hi'
           ? 'आज'
           : 'Today'
-        : lang === 'hi'
-          ? 'कल'
-          : 'Tomorrow';
-    for (const hr of baseHours) {
-      const slotDate = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), hr, 0, 0);
-      if (slotDate.getTime() <= now.getTime() + 30 * 60_000) continue;
-      const timeStr = slotDate.toLocaleTimeString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-      });
-      slots.push({
-        label: `${dayLabel}, ${timeStr}`,
-        iso: slotDate.toISOString(),
-      });
-    }
+        : offset === 1
+          ? lang === 'hi'
+            ? 'कल'
+            : 'Tomorrow'
+          : d.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short' });
+    const dateLabel = d.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+      day: 'numeric',
+      month: 'short',
+    });
+    opts.push({ dateKey: toDateKey(d), dayShort, dateLabel });
   }
-  return slots.slice(0, 6);
+  return opts;
+}
+
+function buildTimeSlotsForDate(dateKey: string): TimeSlotOption[] {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const nowMs = Date.now();
+  const hours: Array<{ hour: number; period: TimeSlotOption['period'] }> = [
+    { hour: 9, period: 'morning' },
+    { hour: 11, period: 'morning' },
+    { hour: 13, period: 'afternoon' },
+    { hour: 15, period: 'afternoon' },
+    { hour: 17, period: 'evening' },
+    { hour: 19, period: 'evening' },
+  ];
+
+  return hours.map(({ hour, period }) => {
+    const dt = new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1, hour, 0, 0);
+    const label = dt.toLocaleTimeString('en-IN', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+    return {
+      hour,
+      label,
+      period,
+      iso: dt.toISOString(),
+      disabled: dt.getTime() <= nowMs + 30 * 60_000,
+    };
+  });
 }
 
 export function ServiceMatcher({
@@ -76,28 +116,29 @@ export function ServiceMatcher({
   currentUserId: string | null;
   lang: Language;
 }) {
-  const slots = useMemo(() => buildScheduleSlots(lang), [lang]);
+  const dateOptions = useMemo(() => buildDateOptions(lang), [lang]);
+  const [selectedDateKey, setSelectedDateKey] = useState<string>(
+    dateOptions[0]?.dateKey ?? toDateKey(new Date())
+  );
+  const timeSlots = useMemo(() => buildTimeSlotsForDate(selectedDateKey), [selectedDateKey]);
   const [bookingKind, setBookingKind] = useState<BookingKind>(initialKind);
   const [selectedSlotIso, setSelectedSlotIso] = useState<string>(
-    slots[0]?.iso ?? new Date(Date.now() + 2 * 3600_000).toISOString()
+    () =>
+      timeSlots.find((s) => !s.disabled)?.iso ??
+      new Date(Date.now() + 2 * 3600_000).toISOString()
   );
+
+  function handleSelectDate(dateKey: string) {
+    setSelectedDateKey(dateKey);
+    const nextSlots = buildTimeSlotsForDate(dateKey);
+    const firstValid = nextSlots.find((s) => !s.disabled) ?? nextSlots[0];
+    if (firstValid) setSelectedSlotIso(firstValid.iso);
+  }
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [radiusUsedM, setRadiusUsedM] = useState(3000);
-  const [activeChatPro, setActiveChatPro] = useState<ProfessionalProfile | null>(null);
-  const [callTarget, setCallTarget] = useState<{ pro: ProfessionalProfile; phone?: string | null } | null>(null);
-  const callDialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = callDialogRef.current;
-    if (!dialog) return;
-    if (callTarget && !dialog.open) {
-      dialog.showModal();
-    } else if (!callTarget && dialog.open) {
-      dialog.close();
-    }
-  }, [callTarget]);
+  void currentUserId;
 
   useEffect(() => {
     let cancelled = false;
@@ -163,7 +204,7 @@ export function ServiceMatcher({
             }`}
           >
             <Calendar className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
-            {lang === 'hi' ? 'शेड्यूल करें' : 'Schedule Slot'}
+            {lang === 'hi' ? 'तय समय विज़िट' : 'Scheduled Visit'}
           </button>
           <button
             type="button"
@@ -180,30 +221,102 @@ export function ServiceMatcher({
         </div>
       </div>
 
-      {bookingKind === 'scheduled' && slots.length > 0 && (
-        <div className="lt-card p-5 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-medium text-[var(--lt-ink)]">
-            <Clock className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
-            {lang === 'hi' ? 'अपनी पसंदीदा तारीख और समय चुनें' : 'Choose your preferred date & time slot'}
+      {bookingKind === 'scheduled' && (
+        <div className="lt-card p-5 space-y-5">
+          {/* Step 1: Explicit Date Cards + Calendar Picker */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-2 text-sm font-medium text-[var(--lt-ink)]">
+                <Calendar className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
+                {lang === 'hi' ? '1. तारीख चुनें' : '1. Choose Date'}
+              </span>
+              <label className="inline-flex items-center gap-2 text-xs text-[var(--lt-ink-muted)]">
+                <span>{lang === 'hi' ? 'कैलेंडर:' : 'Calendar:'}</span>
+                <input
+                  type="date"
+                  min={toDateKey(new Date())}
+                  value={selectedDateKey}
+                  onChange={(e) => e.target.value && handleSelectDate(e.target.value)}
+                  className="rounded-xl border border-[var(--lt-border)] bg-[var(--lt-surface-muted)] px-2.5 py-1 text-xs text-[var(--lt-ink)] min-h-[36px]"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {dateOptions.map((dOpt) => {
+                const active = selectedDateKey === dOpt.dateKey;
+                return (
+                  <button
+                    key={dOpt.dateKey}
+                    type="button"
+                    onClick={() => handleSelectDate(dOpt.dateKey)}
+                    className={`min-h-[54px] rounded-[14px] px-3.5 py-2 text-left border transition-colors ${
+                      active
+                        ? 'bg-[var(--lt-accent)] text-[var(--lt-accent-fg)] border-transparent'
+                        : 'bg-[var(--lt-surface-muted)] text-[var(--lt-ink)] border-[var(--lt-border)] hover:border-[var(--lt-border-strong)]'
+                    }`}
+                  >
+                    <div className="text-xs opacity-80">{dOpt.dayShort}</div>
+                    <div className="text-sm font-medium lt-tabular">{dOpt.dateLabel}</div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-            {slots.map((slot) => {
-              const active = selectedSlotIso === slot.iso;
-              return (
-                <button
-                  key={slot.iso}
-                  type="button"
-                  onClick={() => setSelectedSlotIso(slot.iso)}
-                  className={`min-h-[44px] rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-colors duration-200 lt-tabular ${
-                    active
-                      ? 'bg-[var(--lt-accent)] text-[var(--lt-accent-fg)] border-transparent'
-                      : 'bg-[var(--lt-surface-muted)] text-[var(--lt-ink-secondary)] border-[var(--lt-border)] hover:text-[var(--lt-ink)]'
-                  }`}
-                >
-                  {slot.label}
-                </button>
-              );
-            })}
+
+          {/* Step 2: Grouped Time Slots (Morning / Afternoon / Evening) */}
+          <div className="space-y-3 pt-3 border-t border-[var(--lt-border)]">
+            <div className="flex items-center gap-2 text-sm font-medium text-[var(--lt-ink)]">
+              <Clock className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
+              {lang === 'hi' ? '2. समय चुनें' : '2. Choose Time Slot'}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(['morning', 'afternoon', 'evening'] as const).map((period) => {
+                const periodLabel =
+                  period === 'morning'
+                    ? lang === 'hi'
+                      ? 'सुबह'
+                      : 'Morning'
+                    : period === 'afternoon'
+                      ? lang === 'hi'
+                        ? 'दोपहर'
+                        : 'Afternoon'
+                      : lang === 'hi'
+                        ? 'शाम'
+                        : 'Evening';
+                const periodSlots = timeSlots.filter((s) => s.period === period);
+                return (
+                  <div key={period} className="space-y-1.5">
+                    <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--lt-ink-muted)]">
+                      {periodLabel}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {periodSlots.map((slot) => {
+                        const active = selectedSlotIso === slot.iso && !slot.disabled;
+                        return (
+                          <button
+                            key={slot.iso}
+                            type="button"
+                            disabled={slot.disabled}
+                            onClick={() => setSelectedSlotIso(slot.iso)}
+                            className={`min-h-[42px] rounded-full px-3 py-1.5 text-xs font-medium border transition-colors lt-tabular ${
+                              slot.disabled
+                                ? 'bg-[var(--lt-surface)] text-[var(--lt-ink-muted)] border-[var(--lt-border)] opacity-45 cursor-not-allowed line-through'
+                                : active
+                                  ? 'bg-[var(--lt-accent)] text-[var(--lt-accent-fg)] border-transparent'
+                                  : 'bg-[var(--lt-surface-muted)] text-[var(--lt-ink-secondary)] border-[var(--lt-border)] hover:text-[var(--lt-ink)]'
+                            }`}
+                          >
+                            {slot.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -233,7 +346,7 @@ export function ServiceMatcher({
         </div>
       ) : (
         <div className="grid gap-5">
-          {matches.map(({ professional, phoneE164, serviceOffering, distanceM, estimatedTravelMin, isNewWorker }) => (
+          {matches.map(({ professional, serviceOffering, distanceM, estimatedTravelMin, isNewWorker }) => (
             <WorkerProfileCard
               key={`${professional.userId}-${serviceOffering.id}`}
               professional={professional}
@@ -244,66 +357,10 @@ export function ServiceMatcher({
               bookingKind={bookingKind}
               selectedSlotIso={selectedSlotIso}
               lang={lang}
-              onCall={() => setCallTarget({ pro: professional, phone: phoneE164 })}
-              onChat={() => {
-                if (!currentUserId) {
-                  window.location.href = '/login?role=customer';
-                  return;
-                }
-                setActiveChatPro(professional);
-              }}
             />
           ))}
         </div>
       )}
-
-      {activeChatPro && currentUserId && (
-        <ChatDrawer
-          threadId={`${currentUserId}:${activeChatPro.userId}`}
-          peerName={activeChatPro.displayName}
-          currentUserId={currentUserId}
-          lang={lang}
-          onClose={() => setActiveChatPro(null)}
-        />
-      )}
-
-      <dialog
-        ref={callDialogRef}
-        aria-labelledby="call-modal-title"
-        onClose={() => setCallTarget(null)}
-        {...({ closedby: 'any' } as Record<string, string>)}
-        className="m-auto w-full max-w-sm rounded-[22px] bg-[var(--lt-surface)] p-0 shadow-[var(--lt-shadow-canvas)] border border-[var(--lt-border-strong)] text-[var(--lt-ink)]"
-      >
-        {callTarget && (
-          <div className="p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 id="call-modal-title" className="font-medium text-lg">
-                {t(lang, 'callModalTitle')}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setCallTarget(null)}
-                aria-label={lang === 'hi' ? 'कॉल विंडो बंद करें' : 'Close call dialog'}
-                className="p-2 rounded-full hover:bg-[var(--lt-surface-muted)] min-h-[44px] min-w-[44px] inline-flex items-center justify-center transition-colors"
-              >
-                <X className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="lt-card-muted p-4 space-y-1">
-              <div className="font-medium text-[var(--lt-ink)]">{callTarget.pro.displayName}</div>
-              <div className="text-sm text-[var(--lt-ink-muted)]">{callTarget.pro.locality}</div>
-            </div>
-            <p className="text-xs text-[var(--lt-ink-muted)] leading-relaxed">{t(lang, 'callModalNote')}</p>
-            <a
-              href={`tel:${callTarget.phone ?? '+919845011111'}`}
-              className="lt-btn-primary w-full px-4 py-3 text-sm min-h-[48px] lt-tabular"
-            >
-              <Phone className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
-              {formatPhoneDisplay(callTarget.phone)}
-            </a>
-          </div>
-        )}
-      </dialog>
     </div>
   );
 }
