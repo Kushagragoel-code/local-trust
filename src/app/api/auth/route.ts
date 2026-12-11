@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { requestLoginOtp, verifyLoginOtp, verifyStaffLogin } from '@/modules/auth/service';
 import { getStore } from '@/lib/store';
 import { LANG_COOKIE, SESSION_COOKIE } from '@/lib/session';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 const DemoSwitchSchema = z.object({
   userId: z.string().min(1),
@@ -74,6 +75,10 @@ export async function POST(req: Request) {
   }
 
   if (mode === 'logout') {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      await supabase.auth.signOut().catch(() => null);
+    }
     const cookieStore = await cookies();
     cookieStore.delete(SESSION_COOKIE);
     return NextResponse.json({ ok: true });
