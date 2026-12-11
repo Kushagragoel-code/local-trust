@@ -1,0 +1,65 @@
+import Link from 'next/link';
+import { getStore } from '@/lib/store';
+import { getCurrentLanguage, getCurrentUser } from '@/lib/session';
+import { StatusBadge } from '@/components/AppShell';
+import { RequireAuthCard } from '@/components/RequireAuthCard';
+
+export default async function AdminOverviewPage() {
+  const [user, lang] = await Promise.all([getCurrentUser(), getCurrentLanguage()]);
+  const isStaff =
+    user &&
+    user.aal === 'aal2' &&
+    user.roles.some((r) => ['verifier', 'support', 'finance_viewer', 'super_admin'].includes(r));
+  if (!isStaff) return <RequireAuthCard role="admin" lang={lang} />;
+  const store = getStore();
+  const pendingVerifications = Array.from(store.verificationApplications.values()).filter(
+    (a) => !['approved', 'rejected'].includes(a.status)
+  );
+  const unfilledBookings = Array.from(store.bookings.values()).filter((b) => b.status === 'requested');
+  const openCases = Array.from(store.complaints.values()).filter((c) => c.status !== 'resolved');
+  const disputedPayments = Array.from(store.paymentRecords.values()).filter((p) => p.status === 'disputed');
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{lang === 'hi' ? 'आंतरिक एडमिन कंसोल' : 'Internal Admin Console'}</h1>
+        <StatusBadge label={lang === 'hi' ? 'MFA aal2 + भूमिका-आधारित अनुमतियाँ' : 'MFA aal2 + Role-Based Permissions'} tone="success" />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-4">
+        <Link href="/admin/cases" className="rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-500">
+          <div className="text-xs text-slate-500">{lang === 'hi' ? 'खुली शिकायतें / सुरक्षा' : 'Open Complaints / Safety'}</div>
+          <div className="text-2xl font-bold mt-1">{openCases.length}</div>
+        </Link>
+        <Link href="/admin/verifications" className="rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-500">
+          <div className="text-xs text-slate-500">{lang === 'hi' ? 'सत्यापन कतार' : 'Verification Queue'}</div>
+          <div className="text-2xl font-bold mt-1">{pendingVerifications.length}</div>
+        </Link>
+        <Link href="/admin/bookings" className="rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-500">
+          <div className="text-xs text-slate-500">{lang === 'hi' ? 'अधूरे अनुरोध' : 'Unfilled Requests'}</div>
+          <div className="text-2xl font-bold mt-1">{unfilledBookings.length}</div>
+        </Link>
+        <Link href="/admin/audit" className="rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-500">
+          <div className="text-xs text-slate-500">{lang === 'hi' ? 'विवादित भुगतान' : 'Disputed Payments'}</div>
+          <div className="text-2xl font-bold mt-1">{disputedPayments.length}</div>
+        </Link>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 text-sm text-slate-600">
+        <h2 className="font-bold text-base text-slate-900">
+          {lang === 'hi' ? 'पायलट संचालन नियम' : 'Pilot Operational Rules'}
+        </h2>
+        <p>
+          {lang === 'hi'
+            ? 'किसी भी क्षेत्र को खोलने से पहले प्रति सक्रिय श्रेणी कम से कम 3 योग्य कारीगर सत्यापित करें।'
+            : 'Before opening any zone, verify at least 3 eligible workers per active category covering staffed hours (8 AM – 8 PM).'}
+        </p>
+        <p>
+          {lang === 'hi'
+            ? 'एडमिन के हर बदलाव का ऑडिट लॉग बनता है; स्वीकृत कोटेशन या विवादित राशि चुपचाप नहीं बदली जा सकती।'
+            : 'Admin overrides create visible audit events and never silently change approved quotes, forge OTPs, or mark disputed money received.'}
+        </p>
+      </div>
+    </div>
+  );
+}

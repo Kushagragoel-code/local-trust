@@ -1,0 +1,188 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import type { Language } from '@/modules/types';
+import { formatInrFromPaise, t } from '@/lib/i18n';
+
+const FormSchema = z.object({
+  jobDescription: z.string().min(5, 'Describe the job in at least 5 characters.'),
+  localitySnapshot: z.string().min(2, 'Enter your locality.'),
+  exactAddressSnapshot: z.string().min(5, 'Enter exact flat/house address.'),
+  bookingKind: z.enum(['same_day', 'scheduled']),
+  scheduledStartIso: z.string().min(1),
+});
+
+type FormValues = z.infer<typeof FormSchema>;
+
+export function BookingForm(props: {
+  professionalId: string;
+  professionalName: string;
+  serviceId: string;
+  serviceName: string;
+  zoneId: string;
+  defaultKind: 'same_day' | 'scheduled';
+  defaultSlotIso?: string;
+  visitFeePaise: number;
+  fixedPricePaise: number | null;
+  visitFeeCredited: boolean;
+  cancellationRule: string;
+  lang: Language;
+}) {
+  const router = useRouter();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const parsedDefault =
+    props.defaultSlotIso && !Number.isNaN(Date.parse(props.defaultSlotIso))
+      ? new Date(props.defaultSlotIso)
+      : new Date(Date.now() + 2 * 3600_000);
+  // Format as local datetime-local string (YYYY-MM-DDTHH:mm)
+  const tzOffsetMs = parsedDefault.getTimezoneOffset() * 60_000;
+  const defaultSlot = new Date(parsedDefault.getTime() - tzOffsetMs).toISOString().slice(0, 16);
+  const { lang } = props;
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(FormSchema),
+    defaultValues: {
+      localitySnapshot: 'Indiranagar 12th Main',
+      exactAddressSnapshot: 'Flat 302, Palm Grove Apartments, 12th Main, Indiranagar, Bengaluru',
+      bookingKind: props.defaultKind,
+      scheduledStartIso: defaultSlot,
+    },
+  });
+
+  async function onSubmit(values: FormValues) {
+    setServerError(null);
+    const idempotencyKey = `req-${props.professionalId}-${props.serviceId}-${Date.now()}`;
+    const res = await fetch('/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        idempotencyKey,
+        professionalId: props.professionalId,
+        serviceId: props.serviceId,
+        zoneId: props.zoneId,
+        bookingKind: values.bookingKind,
+        jobDescription: values.jobDescription,
+        localitySnapshot: values.localitySnapshot,
+        exactAddressSnapshot: values.exactAddressSnapshot,
+        lat: 12.9709,
+        lng: 77.6408,
+        scheduledStartIso: new Date(values.scheduledStartIso).toISOString(),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      setServerError(data.error ?? 'Could not submit request.');
+      return;
+    }
+    router.push(`/bookings/${data.booking.id}`);
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <div className="rounded-xl bg-teal-50 border border-teal-200 p-4 text-sm space-y-1">
+        <div className="font-bold text-teal-950">
+          {props.professionalName} • {props.serviceName}
+        </div>
+        <div className="text-teal-900">
+          {t(lang, 'visitFee')}: <strong>{formatInrFromPaise(props.visitFeePaise)}</strong>
+          {props.visitFeeCredited ? (lang === 'hi' ? ' (काम होने पर बिल में घटेगा)' : ' (credited if work proceeds)') : ''}
+          {props.fixedPricePaise !== null && ` • ${t(lang, 'fixedPrice')}: ${formatInrFromPaise(props.fixedPricePaise)}`}
+        </div>
+        <div className="text-xs text-teal-800">
+          {lang === 'hi' ? 'स्वीकृति से पहले आपका पूरा पता गुप्त रहेगा।' : 'Exact address stays hidden until accepted.'}
+        </div>
+      </div>
+
+      {serverError && (
+        <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-sm text-rose-800">
+          {serverError}
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        <label htmlFor="jobDescription" className="block text-sm font-semibold">
+          {lang === 'hi' ? 'समस्या का विवरण लिखें' : 'Describe the problem'}
+        </label>
+        <textarea
+          id="jobDescription"
+          rows={3}
+          {...register('jobDescription')}
+          placeholder={lang === 'hi' ? 'जैसे: किचन सिंक का नल टपक रहा है; स्विच बोर्ड में स्पार्क है।' : 'e.g., Kitchen sink angle valve dripping; switchboard spark.'}
+          className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base"
+        />
+        {errors.jobDescription && <p className="text-xs text-rose-700">{errors.jobDescription.message}</p>}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label htmlFor="bookingKind" className="block text-sm font-semibold">
+            {lang === 'hi' ? 'विज़िट का प्रकार' : 'Visit type'}
+          </label>
+          <select
+            id="bookingKind"
+            {...register('bookingKind')}
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base bg-white"
+          >
+            <option value="scheduled">{lang === 'hi' ? 'शेड्यूल्ड (30 मिनट जवाब समय)' : 'Scheduled (30-min response window)'}</option>
+            <option value="same_day">{lang === 'hi' ? 'आज ही (3 मिनट जवाब समय)' : 'Same-day (3-min response window)'}</option>
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="scheduledStartIso" className="block text-sm font-semibold">
+            {lang === 'hi' ? 'पसंदीदा समय (IST)' : 'Preferred arrival slot (IST)'}
+          </label>
+          <input
+            id="scheduledStartIso"
+            type="datetime-local"
+            {...register('scheduledStartIso')}
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base min-h-[44px]"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor="localitySnapshot" className="block text-sm font-semibold">
+          {lang === 'hi' ? 'इलाका (स्वीकृति से पहले दिखाई देगा)' : 'Locality (visible before acceptance)'}
+        </label>
+        <input
+          id="localitySnapshot"
+          type="text"
+          {...register('localitySnapshot')}
+          className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base min-h-[44px]"
+        />
+        {errors.localitySnapshot && <p className="text-xs text-rose-700">{errors.localitySnapshot.message}</p>}
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor="exactAddressSnapshot" className="block text-sm font-semibold">
+          {lang === 'hi' ? 'पूरा घर का पता (केवल स्वीकृति के बाद साझा होगा)' : 'Exact home address (shared only after worker accepts)'}
+        </label>
+        <input
+          id="exactAddressSnapshot"
+          type="text"
+          {...register('exactAddressSnapshot')}
+          className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base min-h-[44px]"
+        />
+        {errors.exactAddressSnapshot && <p className="text-xs text-rose-700">{errors.exactAddressSnapshot.message}</p>}
+      </div>
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="w-full sm:w-auto rounded-xl bg-teal-700 text-white font-semibold px-6 py-3 hover:bg-teal-800 disabled:opacity-50"
+      >
+        {isSubmitting ? (lang === 'hi' ? 'अनुरोध भेजा जा रहा है...' : 'Sending request...') : t(lang, 'selectPro')}
+      </button>
+    </form>
+  );
+}

@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #475569;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --border: #cbd5e1;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Minimum 44px touch targets for interactive controls */
+button,
+a[role="button"],
+input[type="submit"],
+input[type="button"],
+select {
+  min-height: 44px;
+}
