@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Video, Trash2 } from 'lucide-react';
 import type { Language } from '@/modules/types';
 import { formatInrFromPaise, t } from '@/lib/i18n';
 
@@ -43,6 +44,49 @@ export function BookingForm(props: {
   const defaultSlot = new Date(parsedDefault.getTime() - tzOffsetMs).toISOString().slice(0, 16);
   const { lang } = props;
 
+  const [videoId, setVideoId] = useState<string | null>(null);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoError, setVideoError] = useState<string | null>(null);
+
+  async function handleVideoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setVideoError(null);
+
+    if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(file.type)) {
+      setVideoError(lang === 'hi' ? 'केवल MP4, WebM या MOV वीडियो मान्य हैं।' : 'Only MP4, WebM, or MOV videos are supported.');
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setVideoError(lang === 'hi' ? 'वीडियो 25 MB से छोटा होना चाहिए।' : 'Video must be under 25 MB.');
+      return;
+    }
+
+    setUploadingVideo(true);
+    try {
+      const form = new FormData();
+      form.append('video', file);
+      const res = await fetch('/api/uploads/video', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setVideoError(data.error ?? 'Upload failed');
+        return;
+      }
+      setVideoId(data.videoId);
+      setVideoPreviewUrl(URL.createObjectURL(file));
+    } finally {
+      setUploadingVideo(false);
+    }
+  }
+
+  function removeVideo() {
+    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+    setVideoId(null);
+    setVideoPreviewUrl(null);
+    setVideoError(null);
+  }
+
   const {
     register,
     handleSubmit,
@@ -75,6 +119,7 @@ export function BookingForm(props: {
         lat: 12.9709,
         lng: 77.6408,
         scheduledStartIso: new Date(values.scheduledStartIso).toISOString(),
+        problemVideoId: videoId ?? undefined,
       }),
     });
     const data = await res.json();
@@ -176,9 +221,51 @@ export function BookingForm(props: {
         {errors.exactAddressSnapshot && <p className="text-xs text-rose-700">{errors.exactAddressSnapshot.message}</p>}
       </div>
 
+      {/* Recorded Problem Video Upload */}
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="problemVideo" className="text-sm font-semibold flex items-center gap-2 text-slate-900">
+            <Video className="w-4 h-4 text-teal-700" aria-hidden="true" />
+            {lang === 'hi' ? 'समस्या का रिकॉर्ड किया गया वीडियो अपलोड करें (वैकल्पिक)' : 'Upload a recorded video of the problem (optional)'}
+          </label>
+          <span className="text-[11px] text-slate-500">MP4 / WebM / MOV • Max 25 MB</span>
+        </div>
+
+        {!videoPreviewUrl ? (
+          <input
+            id="problemVideo"
+            type="file"
+            accept="video/mp4,video/webm,video/quicktime"
+            capture="environment"
+            disabled={uploadingVideo}
+            onChange={handleVideoChange}
+            className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-700 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-teal-800"
+          />
+        ) : (
+          <div className="space-y-2">
+            <video src={videoPreviewUrl} controls className="w-full max-h-60 rounded-xl bg-black" />
+            <button
+              type="button"
+              onClick={removeVideo}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              {lang === 'hi' ? 'वीडियो हटाएं' : 'Remove video'}
+            </button>
+          </div>
+        )}
+
+        {uploadingVideo && (
+          <p className="text-xs text-teal-700 font-medium">
+            {lang === 'hi' ? 'वीडियो अपलोड हो रहा है...' : 'Uploading video...'}
+          </p>
+        )}
+        {videoError && <p className="text-xs text-rose-700">{videoError}</p>}
+      </div>
+
       <button
         type="submit"
-        disabled={isSubmitting}
+        disabled={isSubmitting || uploadingVideo}
         className="w-full sm:w-auto rounded-xl bg-teal-700 text-white font-semibold px-6 py-3 hover:bg-teal-800 disabled:opacity-50"
       >
         {isSubmitting ? (lang === 'hi' ? 'अनुरोध भेजा जा रहा है...' : 'Sending request...') : t(lang, 'selectPro')}

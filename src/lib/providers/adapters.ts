@@ -20,7 +20,9 @@ export interface ScanResult {
 }
 
 const ALLOWED_UPLOAD_MIME = new Set(['image/jpeg', 'image/png', 'application/pdf']);
+const ALLOWED_VIDEO_MIME = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB
 
 export const smsAdapter = {
   async sendTransactionalSms(phoneE164: string, message: string, idempotencyKey: string): Promise<SmsResult> {
@@ -76,6 +78,21 @@ export const uploadSecurityAdapter = {
       return { clean: false, scanner: 'local_stub', reason: 'FILE_SIZE_OUT_OF_RANGE' };
     }
     // Reject obvious executable/script magic bytes even if MIME spoofed
+    if (contentHeaderHex && (contentHeaderHex.startsWith('4d5a') || contentHeaderHex.startsWith('7f454c46'))) {
+      return { clean: false, scanner: 'local_stub', reason: 'EXECUTABLE_CONTENT_REJECTED' };
+    }
+    return {
+      clean: true,
+      scanner: process.env.CLOUD_RUN_SCANNER_URL ? 'clamav_cloud_run' : 'local_stub',
+    };
+  },
+  validateProblemVideo(mimeType: string, sizeBytes: number, contentHeaderHex?: string): ScanResult {
+    if (!ALLOWED_VIDEO_MIME.has(mimeType)) {
+      return { clean: false, scanner: 'local_stub', reason: 'UNSUPPORTED_VIDEO_TYPE' };
+    }
+    if (sizeBytes <= 0 || sizeBytes > MAX_VIDEO_BYTES) {
+      return { clean: false, scanner: 'local_stub', reason: 'VIDEO_SIZE_OUT_OF_RANGE' };
+    }
     if (contentHeaderHex && (contentHeaderHex.startsWith('4d5a') || contentHeaderHex.startsWith('7f454c46'))) {
       return { clean: false, scanner: 'local_stub', reason: 'EXECUTABLE_CONTENT_REJECTED' };
     }

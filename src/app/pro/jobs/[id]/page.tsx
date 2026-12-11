@@ -45,6 +45,18 @@ export default async function ProJobDetailPage({ params }: { params: Promise<{ i
           <div>{t(lang, 'visitFee')}: <strong className="text-slate-900">{formatInrFromPaise(booking.disclosedVisitFeePaise)}</strong></div>
           <div>{lang === 'hi' ? 'अनुरोध समाप्ति' : 'Expires'}: <strong className="text-slate-900">{formatIstDateTime(booking.requestExpiresAt)}</strong></div>
         </div>
+        {booking.problemVideoId && (
+          <div className="pt-3 border-t border-slate-100 space-y-2">
+            <div className="text-xs font-bold text-slate-600">
+              {lang === 'hi' ? 'ग्राहक द्वारा भेजा गया समस्या वीडियो' : 'Customer Problem Video'}
+            </div>
+            <video
+              controls
+              src={`/api/uploads/video?id=${encodeURIComponent(booking.problemVideoId)}`}
+              className="w-full max-w-md max-h-64 rounded-xl bg-black"
+            />
+          </div>
+        )}
       </div>
 
       <ProJobActions booking={booking} payment={payment} lang={lang} />

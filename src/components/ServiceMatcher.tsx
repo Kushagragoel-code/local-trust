@@ -1,24 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import {
-  Phone,
-  MessageSquare,
-  MapPin,
-  Star,
-  ShieldCheck,
-  ArrowRight,
-  Calendar,
-  Clock,
-  Navigation,
-  X,
-} from 'lucide-react';
+import { Phone, Calendar, Clock, Navigation, X } from 'lucide-react';
 import type { BookingKind, Language, ProfessionalProfile, ProfessionalService } from '@/modules/types';
 import { formatDistanceKm } from '@/lib/geo';
-import { formatInrFromPaise, t } from '@/lib/i18n';
-import { StatusBadge } from '@/components/AppShell';
+import { t } from '@/lib/i18n';
 import { ChatDrawer } from '@/components/ChatDrawer';
+import { WorkerProfileCard } from '@/components/WorkerProfileCard';
 
 interface MatchItem {
   professional: ProfessionalProfile;
@@ -120,10 +108,10 @@ export function ServiceMatcher({
   }, [categoryId, serviceId, bookingKind]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{serviceName ?? categoryName}</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{serviceName ?? categoryName}</h1>
           <p className="text-sm text-slate-600">
             {lang === 'hi'
               ? `इंदिरानगर क्षेत्र • ${formatDistanceKm(radiusUsedM)} दायरे में सत्यापित कारीगर`
@@ -131,11 +119,11 @@ export function ServiceMatcher({
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 sm:flex gap-2">
           <button
             type="button"
             onClick={() => setBookingKind('scheduled')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold border transition inline-flex items-center gap-1.5 ${
+            className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition inline-flex items-center justify-center gap-1.5 ${
               bookingKind === 'scheduled'
                 ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
@@ -147,7 +135,7 @@ export function ServiceMatcher({
           <button
             type="button"
             onClick={() => setBookingKind('same_day')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold border transition inline-flex items-center gap-1.5 ${
+            className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition inline-flex items-center justify-center gap-1.5 ${
               bookingKind === 'same_day'
                 ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
@@ -165,7 +153,7 @@ export function ServiceMatcher({
             <Clock className="w-4 h-4 text-teal-700" aria-hidden="true" />
             {lang === 'hi' ? 'अपनी पसंदीदा तारीख और समय चुनें' : 'Choose your preferred date & time slot'}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
             {slots.map((slot) => {
               const active = selectedSlotIso === slot.iso;
               return (
@@ -173,7 +161,7 @@ export function ServiceMatcher({
                   key={slot.iso}
                   type="button"
                   onClick={() => setSelectedSlotIso(slot.iso)}
-                  className={`rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold border transition ${
+                  className={`min-h-[44px] rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold border transition ${
                     active
                       ? 'bg-teal-700 text-white border-teal-700'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -207,87 +195,25 @@ export function ServiceMatcher({
       ) : (
         <div className="grid gap-4">
           {matches.map(({ professional, serviceOffering, distanceM, estimatedTravelMin, isNewWorker }) => (
-            <div
+            <WorkerProfileCard
               key={`${professional.userId}-${serviceOffering.id}`}
-              className="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-500 transition flex flex-col gap-4 shadow-2xs"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-lg font-bold text-slate-900">{professional.displayName}</h2>
-                    <StatusBadge label={t(lang, 'identityChecked')} tone="success" />
-                    <StatusBadge label={t(lang, 'skillsAssessed')} tone="success" />
-                    {isNewWorker && <StatusBadge label={t(lang, 'newPro')} tone="warn" />}
-                  </div>
-                  <div className="flex flex-wrap gap-3 text-sm text-slate-600">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-4 h-4 text-teal-700" aria-hidden="true" />
-                      {professional.locality} (~{formatDistanceKm(distanceM)}, ~{estimatedTravelMin} {t(lang, 'etaMin')})
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Star className="w-4 h-4 text-amber-500" aria-hidden="true" />
-                      {professional.ratingCount > 0
-                        ? `${professional.ratingAvg} (${professional.ratingCount})`
-                        : t(lang, 'newPro')}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="text-left sm:text-right bg-slate-50 rounded-xl px-3.5 py-2 border border-slate-200">
-                  <div className="text-xs text-slate-500">
-                    {serviceOffering.fixedPricePaise !== null ? t(lang, 'fixedPrice') : t(lang, 'visitFee')}
-                  </div>
-                  <div className="text-xl font-bold text-teal-800">
-                    {formatInrFromPaise(serviceOffering.fixedPricePaise ?? serviceOffering.visitFeePaise)}
-                  </div>
-                </div>
-              </div>
-
-              <p className="text-sm text-slate-600">{serviceOffering.taskScope}</p>
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setCallPro(professional)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
-                >
-                  <Phone className="w-4 h-4 text-teal-700" aria-hidden="true" />
-                  {t(lang, 'callPro')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!currentUserId) {
-                      window.location.href = '/login?role=customer';
-                      return;
-                    }
-                    setActiveChatPro(professional);
-                  }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
-                >
-                  <MessageSquare className="w-4 h-4 text-teal-700" aria-hidden="true" />
-                  {t(lang, 'chatPro')}
-                </button>
-                <Link
-                  href={`/pros/${professional.userId}`}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 min-h-[44px]"
-                >
-                  <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
-                  {t(lang, 'viewProfile')}
-                </Link>
-                <Link
-                  href={`/book?proId=${professional.userId}&serviceId=${serviceOffering.serviceId}&kind=${bookingKind}&slot=${encodeURIComponent(selectedSlotIso)}`}
-                  className="ml-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 min-h-[44px]"
-                >
-                  {bookingKind === 'scheduled'
-                    ? lang === 'hi'
-                      ? 'समय बुक करें'
-                      : 'Schedule Slot'
-                    : t(lang, 'selectPro')}
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
+              professional={professional}
+              serviceOffering={serviceOffering}
+              distanceM={distanceM}
+              estimatedTravelMin={estimatedTravelMin}
+              isNewWorker={isNewWorker}
+              bookingKind={bookingKind}
+              selectedSlotIso={selectedSlotIso}
+              lang={lang}
+              onCall={() => setCallPro(professional)}
+              onChat={() => {
+                if (!currentUserId) {
+                  window.location.href = '/login?role=customer';
+                  return;
+                }
+                setActiveChatPro(professional);
+              }}
+            />
           ))}
         </div>
       )}
@@ -303,8 +229,8 @@ export function ServiceMatcher({
       )}
 
       {callPro && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 space-y-4 shadow-2xl border border-slate-200">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+          <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl bg-white p-6 space-y-4 shadow-2xl border border-slate-200">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-lg">{t(lang, 'callModalTitle')}</h3>
               <button
@@ -322,7 +248,7 @@ export function ServiceMatcher({
             <p className="text-xs text-slate-600">{t(lang, 'callModalNote')}</p>
             <a
               href="tel:+919845011111"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 text-white font-semibold px-4 py-3 text-sm hover:bg-emerald-800 min-h-[44px]"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 text-white font-semibold px-4 py-3 text-sm hover:bg-emerald-800 min-h-[48px]"
             >
               <Phone className="w-4 h-4" aria-hidden="true" />
               +91 98450 11111

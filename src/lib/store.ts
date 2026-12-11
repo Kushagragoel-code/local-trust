@@ -43,6 +43,8 @@ export interface AppStore {
   loginOtpChallenges: Map<string, { codeHash: string; expiresAtMs: number; resendAfterMs: number; attempts: number }>;
   /** In-app chat messages keyed by threadId (e.g. `${customerId}:${proId}` or `booking:${bookingId}`) */
   chatMessages: Map<string, Array<{ id: string; senderId: string; senderName: string; text: string; createdAt: string }>>;
+  /** Uploaded problem videos keyed by videoId */
+  problemVideos: Map<string, { id: string; ownerId: string; mimeType: string; sizeBytes: number; fileName: string; data: Uint8Array; createdAt: string }>;
 }
 
 export function hashCode(code: string): string {
@@ -349,27 +351,9 @@ export function createSeededStore(): AppStore {
             id: 'chk-1',
             checkType: 'identity_age',
             outcome: 'passed',
-            evidenceSummary: 'Consent-based govt ID & live face match verified',
+            evidenceSummary: 'Aadhaar identity verified; worker details self-declared',
             assessorId: 'staff-verifier',
             checkedAt: minusDays(40),
-          },
-          {
-            id: 'chk-2',
-            checkType: 'skill_category',
-            categoryId: 'cat-elec',
-            outcome: 'passed',
-            evidenceSummary: 'Electrical task rubric & safe-work assessment passed',
-            assessorId: 'staff-verifier',
-            checkedAt: minusDays(40),
-          },
-          {
-            id: 'chk-3',
-            checkType: 'skill_category',
-            categoryId: 'cat-plumb',
-            outcome: 'passed',
-            evidenceSummary: 'Plumbing task rubric & leak-fix practical passed',
-            assessorId: 'staff-verifier',
-            checkedAt: minusDays(38),
           },
         ],
         services: [
@@ -445,16 +429,7 @@ export function createSeededStore(): AppStore {
             id: 'chk-4',
             checkType: 'identity_age',
             outcome: 'passed',
-            evidenceSummary: 'Consent-based govt ID & face match verified',
-            assessorId: 'staff-verifier',
-            checkedAt: minusDays(30),
-          },
-          {
-            id: 'chk-5',
-            checkType: 'skill_category',
-            categoryId: 'cat-elec',
-            outcome: 'passed',
-            evidenceSummary: 'Electrical task rubric & safe-work assessment passed',
+            evidenceSummary: 'Aadhaar identity verified; worker details self-declared',
             assessorId: 'staff-verifier',
             checkedAt: minusDays(30),
           },
@@ -829,6 +804,7 @@ export function createSeededStore(): AppStore {
     signedDocTokens: new Map(),
     loginOtpChallenges: new Map(),
     chatMessages: new Map(),
+    problemVideos: new Map(),
   };
 }
 

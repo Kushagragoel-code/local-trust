@@ -50,6 +50,7 @@ export function createBookingRequest(params: {
   exactAddressSnapshot: string;
   servicePoint: LatLng;
   scheduledStartIso: string;
+  problemVideoId?: string;
   nowMs?: number;
 }) {
   const auth = requireActiveUser(params.customerId);
@@ -104,6 +105,7 @@ export function createBookingRequest(params: {
     scheduledEnd: new Date(endMs).toISOString(),
     travelBufferMin: 30,
     requestExpiresAt: new Date(nowMs + expiryWindowMs).toISOString(),
+    problemVideoId: params.problemVideoId,
     createdAt: new Date(nowMs).toISOString(),
     updatedAt: new Date(nowMs).toISOString(),
   };

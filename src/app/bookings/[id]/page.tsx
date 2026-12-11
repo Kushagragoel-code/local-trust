@@ -58,6 +58,18 @@ export default async function CustomerBookingDetailPage({
           <div>{lang === 'hi' ? 'पता' : 'Address'}: <strong className="text-slate-900">{booking.exactAddressSnapshot}</strong></div>
           <div>{t(lang, 'visitFee')}: <strong className="text-slate-900">{formatInrFromPaise(booking.disclosedVisitFeePaise)}</strong></div>
         </div>
+        {booking.problemVideoId && (
+          <div className="pt-3 border-t border-slate-100 space-y-2">
+            <div className="text-xs font-bold text-slate-600">
+              {lang === 'hi' ? 'समस्या का रिकॉर्ड किया गया वीडियो' : 'Recorded Problem Video'}
+            </div>
+            <video
+              controls
+              src={`/api/uploads/video?id=${encodeURIComponent(booking.problemVideoId)}`}
+              className="w-full max-w-md max-h-64 rounded-xl bg-black"
+            />
+          </div>
+        )}
       </div>
 
       {/* Parallel state summary: Booking vs Quote vs Payment */}

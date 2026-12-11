@@ -36,37 +36,49 @@ export default async function ProfessionalPublicProfilePage({
 
   const proReviews = Array.from(store.reviews.values()).filter((r) => r.professionalId === pro.userId);
 
+  const initials = pro.displayName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold text-slate-900">{pro.displayName}</h1>
-            <p className="text-sm text-slate-600">
-              {pro.locality} • {lang === 'hi' ? 'भाषाएं' : 'Languages'}: {pro.languages.join(', ').toUpperCase()} • {pro.completedJobsCount}{' '}
-              {lang === 'hi' ? 'पूरे काम' : 'completed jobs'}
-            </p>
+          <div className="flex items-start gap-3.5">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-800 text-white font-bold text-xl flex items-center justify-center shrink-0">
+              {initials}
+            </div>
+            <div className="space-y-1">
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{pro.displayName}</h1>
+              <p className="text-xs sm:text-sm text-slate-600">
+                {pro.locality} • {lang === 'hi' ? 'भाषाएं' : 'Languages'}: {pro.languages.join(', ').toUpperCase()} • {pro.completedJobsCount}{' '}
+                {lang === 'hi' ? 'पूरे काम' : 'completed jobs'}
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Star className="w-5 h-5 text-amber-500" aria-hidden="true" />
-            <span className="font-bold text-lg">{pro.ratingCount > 0 ? pro.ratingAvg : t(lang, 'newPro')}</span>
-            <span className="text-sm text-slate-500">
-              ({pro.ratingCount} {lang === 'hi' ? 'समीक्षाएं' : 'reviews'})
+          <div className="flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5">
+            <Star className="w-5 h-5 text-amber-500 fill-amber-500" aria-hidden="true" />
+            <span className="font-bold text-base sm:text-lg">{pro.ratingCount > 0 ? pro.ratingAvg : t(lang, 'newPro')}</span>
+            <span className="text-xs sm:text-sm text-slate-600">
+              ({pro.ratingCount})
             </span>
           </div>
         </div>
-        <p className="text-slate-700">{pro.bio}</p>
+        <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{pro.bio}</p>
       </div>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
         <h2 className="font-bold text-lg flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 text-teal-700" aria-hidden="true" />
-          {lang === 'hi' ? 'सत्यापन विवरण' : 'Verification Breakdown'}
+          {lang === 'hi' ? 'आधार सत्यापन विवरण' : 'Aadhaar Verification'}
         </h2>
         <p className="text-xs text-slate-500">
           {lang === 'hi'
-            ? 'यह जांच हमारी टीम द्वारा किए गए विशिष्ट सत्यापन को दर्शाती है।'
-            : 'Checks reflect specific assessments completed by our team. They do not claim "100% safe".'}
+            ? 'हमारा प्लेटफॉर्म मध्यस्थ के रूप में केवल आधार पहचान की जांच करता है; अन्य सेवा विवरण कारीगर द्वारा स्वयं भरे गए हैं।'
+            : 'Our platform acts as a mediator and verifies Aadhaar identity only; all service details are self-declared by the professional.'}
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           {pro.checks.map((chk) => (

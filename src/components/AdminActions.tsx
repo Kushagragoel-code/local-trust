@@ -14,6 +14,7 @@ export function VerificationDecisionButtons({
 }) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
+  const [aadhaarVerified, setAadhaarVerified] = useState(false);
 
   async function decide(decision: 'approved' | 'rejected' | 'information_required') {
     setMsg(null);
@@ -25,7 +26,8 @@ export function VerificationDecisionButtons({
         applicationId,
         categoryId,
         decision,
-        reason: `Admin ${decision} after rubric check`,
+        reason: decision === 'approved' ? 'Aadhaar verified' : `Verifier ${decision}`,
+        aadhaarVerified: decision === 'approved' ? aadhaarVerified : undefined,
       }),
     });
     const data = await res.json();
@@ -47,7 +49,14 @@ export function VerificationDecisionButtons({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3 pt-2 border-t border-slate-100">
+      <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs">
+        <label className="flex items-center gap-2 font-semibold text-slate-900">
+          <input type="checkbox" checked={aadhaarVerified} onChange={(e) => setAadhaarVerified(e.target.checked)} />
+          <span>Aadhaar identity checked &amp; matched (worker details are self-declared)</span>
+        </label>
+      </div>
+
       {msg && <div className="text-xs text-amber-900 bg-amber-50 border border-amber-200 p-2 rounded">{msg}</div>}
       <div className="flex flex-wrap gap-2">
         {docId && (
@@ -56,15 +65,16 @@ export function VerificationDecisionButtons({
             onClick={inspectDoc}
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold hover:bg-slate-50"
           >
-            Inspect ID document (audited)
+            Inspect Aadhaar document (audited)
           </button>
         )}
         <button
           type="button"
+          disabled={!aadhaarVerified}
           onClick={() => decide('approved')}
-          className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-xs font-semibold hover:bg-emerald-800"
+          className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-xs font-semibold hover:bg-emerald-800 disabled:opacity-40"
         >
-          Approve category
+          Approve (Aadhaar verified)
         </button>
         <button
           type="button"

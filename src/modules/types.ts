@@ -246,6 +246,7 @@ export interface Booking {
   travelBufferMin: number;
   requestExpiresAt: string;
   completionSummary?: string;
+  problemVideoId?: string;
   createdAt: string;
   updatedAt: string;
 }

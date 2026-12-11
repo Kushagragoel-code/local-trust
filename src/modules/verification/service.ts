@@ -114,6 +114,7 @@ export function decideVerificationCategory(params: {
   categoryId: string;
   decision: 'approved' | 'rejected' | 'information_required';
   reason: string;
+  aadhaarVerified?: boolean;
 }) {
   const staff = requireStaffRole(params.actorId, ['verifier', 'super_admin']);
   if (!staff.ok) return staff;
@@ -124,6 +125,10 @@ export function decideVerificationCategory(params: {
 
   const pro = store.professionals.get(app.professionalId);
   if (!pro) return { ok: false as const, error: 'PROFESSIONAL_NOT_FOUND' };
+
+  if (params.decision === 'approved' && params.aadhaarVerified === false) {
+    return { ok: false as const, error: 'AADHAAR_CHECK_REQUIRED' };
+  }
 
   const nowIso = new Date().toISOString();
   if (params.decision === 'approved') {
@@ -137,10 +142,9 @@ export function decideVerificationCategory(params: {
     });
     pro.checks.push({
       id: randomUUID(),
-      checkType: 'skill_category',
-      categoryId: params.categoryId,
+      checkType: 'identity_age',
       outcome: 'passed',
-      evidenceSummary: params.reason,
+      evidenceSummary: 'Aadhaar identity verified; worker details self-declared',
       assessorId: staff.user.id,
       checkedAt: nowIso,
     });

@@ -17,6 +17,7 @@ const CreateBookingSchema = z.object({
   lat: z.number(),
   lng: z.number(),
   scheduledStartIso: z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'INVALID_DATE'),
+  problemVideoId: z.string().optional(),
 });
 
 const BookingActionSchema = z.object({
@@ -116,6 +117,7 @@ export async function POST(req: Request) {
     exactAddressSnapshot: d.exactAddressSnapshot,
     servicePoint: { lat: d.lat, lng: d.lng },
     scheduledStartIso: d.scheduledStartIso,
+    problemVideoId: d.problemVideoId,
   });
 
   if (res.ok) {

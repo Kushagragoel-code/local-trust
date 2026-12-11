@@ -27,6 +27,7 @@ const DecideVerificationSchema = z.object({
   categoryId: z.string().min(1),
   decision: z.enum(['approved', 'rejected', 'information_required']),
   reason: z.string().min(3),
+  aadhaarVerified: z.boolean().optional(),
 });
 
 const AccessDocSchema = z.object({

@@ -16,6 +16,7 @@ import { decideQuoteVersion, submitQuoteVersion } from '@/modules/quotes/service
 import { confirmWorkerPaymentReceipt, reportCustomerPayment } from '@/modules/payments/service';
 import { createReview } from '@/modules/reviews/service';
 import {
+  decideVerificationCategory,
   issueSignedDocAccess,
   redeemSignedDocToken,
   submitVerificationUpload,
@@ -23,6 +24,7 @@ import {
 import { openComplaintCase, updateComplaintCase } from '@/modules/cases/service';
 import { processOutboxBatch } from '@/jobs/outbox';
 import { requestLoginOtp, verifyLoginOtp, verifyStaffLogin } from '@/modules/auth/service';
+import { uploadSecurityAdapter } from '@/lib/providers/adapters';
 
 describe('Blueprint Page 26 Acceptance Criteria', () => {
   beforeEach(() => {
@@ -420,5 +422,55 @@ describe('Blueprint Page 26 Acceptance Criteria', () => {
       items: [{ itemType: 'labour', label: 'Labour', quantity: 1, unitPricePaise: 20000 }],
     });
     expect(quoteRes.ok).toBe(false);
+  });
+
+  it('11. Validates problem video uploads and attaches problemVideoId to booking', () => {
+    expect(uploadSecurityAdapter.validateProblemVideo('video/mp4', 1024 * 1024).clean).toBe(true);
+    expect(uploadSecurityAdapter.validateProblemVideo('video/webm', 500_000).clean).toBe(true);
+    expect(uploadSecurityAdapter.validateProblemVideo('application/x-msdownload', 1000).clean).toBe(false);
+    expect(uploadSecurityAdapter.validateProblemVideo('video/mp4', 30 * 1024 * 1024).clean).toBe(false);
+    expect(uploadSecurityAdapter.validateProblemVideo('video/mp4', 1024, '4d5a9000').clean).toBe(false);
+
+    const slotIso = new Date(Date.now() + 120 * 3600_000).toISOString();
+    const b = createBookingRequest({
+      customerId: 'cust-1',
+      professionalId: 'pro-1',
+      serviceId: 'svc-leak',
+      zoneId: 'zone-blr-ind',
+      bookingKind: 'scheduled',
+      jobDescription: 'Kitchen pipe leak video attached',
+      localitySnapshot: 'Indiranagar',
+      exactAddressSnapshot: 'Flat 302',
+      servicePoint: { lat: 12.9709, lng: 77.6408 },
+      scheduledStartIso: slotIso,
+      problemVideoId: 'vid-demo123',
+    });
+    expect(b.ok).toBe(true);
+    if (b.ok) {
+      expect(b.booking.problemVideoId).toBe('vid-demo123');
+    }
+  });
+
+  it('12. Approves worker based on Aadhaar verification only without skill assessment', () => {
+    const blocked = decideVerificationCategory({
+      actorId: 'staff-verifier',
+      applicationId: 'app-pro-3',
+      categoryId: 'cat-plumb',
+      decision: 'approved',
+      reason: 'Missing Aadhaar check',
+      aadhaarVerified: false,
+    });
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.error).toBe('AADHAAR_CHECK_REQUIRED');
+
+    const approved = decideVerificationCategory({
+      actorId: 'staff-verifier',
+      applicationId: 'app-pro-3',
+      categoryId: 'cat-plumb',
+      decision: 'approved',
+      reason: 'Aadhaar verified',
+      aadhaarVerified: true,
+    });
+    expect(approved.ok).toBe(true);
   });
 });
