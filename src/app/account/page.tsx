@@ -22,11 +22,17 @@ export default async function AccountPage() {
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
         <h2 className="font-bold text-lg">{t(lang, 'savedAddresses')}</h2>
-        {addresses.map((addr) => (
-          <div key={addr.id} className="border-t border-slate-100 pt-2 first:border-t-0 text-sm">
-            <strong>{addr.label}</strong> ({addr.locality}) — {addr.exactAddress}
-          </div>
-        ))}
+        {addresses.length === 0 ? (
+          <p className="text-sm text-slate-600">
+            {lang === 'hi' ? 'अभी कोई पता सहेजा नहीं गया है।' : 'No saved addresses yet.'}
+          </p>
+        ) : (
+          addresses.map((addr) => (
+            <div key={addr.id} className="border-t border-slate-100 pt-2 first:border-t-0 text-sm">
+              <strong>{addr.label}</strong> ({addr.locality}) — {addr.exactAddress}
+            </div>
+          ))
+        )}
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 text-sm text-slate-600">

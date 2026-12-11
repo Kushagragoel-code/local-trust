@@ -70,6 +70,8 @@ export function LoginForm({
       setOtpSent(true);
       setResendSeconds(60);
       if (data.devCode) setDevOtpHint(data.devCode);
+    } catch {
+      setError(lang === 'hi' ? 'नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।' : 'Network error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -99,6 +101,8 @@ export function LoginForm({
         return;
       }
       window.location.href = tab === 'professional' ? '/pro' : '/';
+    } catch {
+      setError(lang === 'hi' ? 'नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।' : 'Network error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -124,6 +128,8 @@ export function LoginForm({
         return;
       }
       window.location.href = '/admin';
+    } catch {
+      setError(lang === 'hi' ? 'नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।' : 'Network error. Please try again.');
     } finally {
       setLoading(false);
     }

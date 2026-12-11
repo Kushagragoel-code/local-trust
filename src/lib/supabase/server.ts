@@ -2,6 +2,13 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
+export function isSupabaseConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  );
+}
+
 /**
  * Standard @supabase/ssr client for Next.js App Router when live Supabase credentials exist.
  * Note per blueprint p.31: browser/server refresh requires standard Supabase cookie handling.
@@ -26,7 +33,7 @@ export async function createSupabaseServerClient() {
             cookieStore.set(name, value, options);
           });
         } catch {
-          // Server Component read-only context; middleware handles refresh.
+          // Server Component read-only context; proxy.ts handles refresh.
         }
       },
     },
@@ -43,7 +50,11 @@ export function createSupabaseAdminClient() {
   if (!url || !secretKey) {
     return null;
   }
+
   return createClient(url, secretKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
   });
 }

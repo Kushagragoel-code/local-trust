@@ -2,14 +2,14 @@ import Link from 'next/link';
 import { ArrowRight, Clock, MapPin, ShieldCheck, IndianRupee } from 'lucide-react';
 import { getStore } from '@/lib/store';
 import { getCurrentLanguage, getCurrentUser } from '@/lib/session';
-import { formatInrFromPaise, formatIstDateTime, t } from '@/lib/i18n';
+import { formatBookingStatus, formatInrFromPaise, formatIstDateTime, t } from '@/lib/i18n';
 import { StatusBadge } from '@/components/AppShell';
 import { ProOnlineToggle } from '@/components/ProActions';
 import { RequireAuthCard } from '@/components/RequireAuthCard';
 
 export default async function ProTodayPage() {
   const [user, lang] = await Promise.all([getCurrentUser(), getCurrentLanguage()]);
-  if (!user) return <RequireAuthCard role="professional" lang={lang} />;
+  if (!user || !user.roles.includes('professional')) return <RequireAuthCard role="professional" lang={lang} />;
   const store = getStore();
   const pro = store.professionals.get(user.id);
 
@@ -162,7 +162,7 @@ export default async function ProTodayPage() {
               >
                 <div className="flex justify-between items-center gap-2">
                   <strong className="text-slate-900">{bk.jobDescription}</strong>
-                  <StatusBadge label={bk.status.replaceAll('_', ' ')} tone="neutral" />
+                  <StatusBadge label={formatBookingStatus(lang, bk.status)} tone="neutral" />
                 </div>
                 <p className="text-xs text-slate-600 mt-1">
                   {bk.localitySnapshot} • {formatIstDateTime(bk.scheduledStart)}

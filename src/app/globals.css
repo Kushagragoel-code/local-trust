@@ -29,3 +29,13 @@ select {
   min-height: 44px;
   touch-action: manipulation;
 }
+
+/* Prevent page scroll chaining under open modal dialogs */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0.55);
+}

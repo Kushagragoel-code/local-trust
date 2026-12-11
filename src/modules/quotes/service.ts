@@ -17,6 +17,9 @@ export function submitQuoteVersion(params: {
   const booking = store.bookings.get(params.bookingId);
   if (!booking) return { ok: false as const, error: 'BOOKING_NOT_FOUND' };
   if (booking.professionalId !== params.professionalId) return { ok: false as const, error: 'FORBIDDEN' };
+  if (booking.priceMode === 'fixed') {
+    return { ok: false as const, error: 'QUOTE_NOT_REQUIRED_FOR_FIXED_PRICE' };
+  }
   if (!['arrived', 'awaiting_quote_approval', 'in_progress'].includes(booking.status)) {
     return { ok: false as const, error: 'INVALID_BOOKING_STATE_FOR_QUOTE' };
   }
@@ -106,10 +109,45 @@ export function decideQuoteVersion(params: {
   }
 
   quote.status = params.decision;
+  const nowIso = new Date(nowMs).toISOString();
   if (params.decision === 'approved') {
     booking.status = 'in_progress';
+  } else {
+    const prevStatus = booking.status;
+    booking.status = 'closed_incomplete';
+    store.activeAssignments.delete(booking.id);
+    store.bookingEvents.push({
+      id: randomUUID(),
+      bookingId: booking.id,
+      actorId: params.customerId,
+      actorRole: 'customer',
+      fromStatus: prevStatus,
+      toStatus: 'closed_incomplete',
+      reason: 'Customer declined quote; inspection visit fee applies',
+      createdAt: nowIso,
+    });
+
+    const existingPayment = Array.from(store.paymentRecords.values()).find((p) => p.bookingId === booking.id);
+    if (!existingPayment && booking.disclosedVisitFeePaise > 0) {
+      const payId = `pay-${randomUUID().slice(0, 8)}`;
+      store.paymentRecords.set(payId, {
+        id: payId,
+        bookingId: booking.id,
+        status: 'due',
+        expectedAmountPaise: booking.disclosedVisitFeePaise,
+        reportedAmountPaise: null,
+        confirmedAmountPaise: null,
+        method: null,
+        transactionRef: null,
+        reportedBy: null,
+        confirmedBy: null,
+        reportedAt: null,
+        confirmedAt: null,
+        updatedAt: nowIso,
+      });
+    }
   }
-  booking.updatedAt = new Date(nowMs).toISOString();
+  booking.updatedAt = nowIso;
 
   return { ok: true as const, quote, booking };
 }

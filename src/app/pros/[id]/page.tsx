@@ -84,12 +84,31 @@ export default async function ProfessionalPublicProfilePage({
           {pro.checks.map((chk) => (
             <div key={chk.id} className="rounded-xl border border-slate-200 p-3.5 space-y-1">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-sm capitalize">{chk.checkType.replace('_', ' ')}</span>
-                <StatusBadge label={chk.outcome.toUpperCase()} tone={chk.outcome === 'passed' ? 'success' : 'warn'} />
+                <span className="font-semibold text-sm">
+                  {chk.checkType === 'identity_age'
+                    ? lang === 'hi'
+                      ? 'आधार पहचान और आयु'
+                      : 'Aadhaar Identity & Age'
+                    : chk.checkType.replaceAll('_', ' ')}
+                </span>
+                <StatusBadge
+                  label={
+                    chk.outcome === 'passed'
+                      ? lang === 'hi'
+                        ? 'सत्यापित'
+                        : 'PASSED'
+                      : chk.outcome === 'pending'
+                        ? lang === 'hi'
+                          ? 'लंबित'
+                          : 'PENDING'
+                        : chk.outcome.toUpperCase()
+                  }
+                  tone={chk.outcome === 'passed' ? 'success' : 'warn'}
+                />
               </div>
               <p className="text-sm text-slate-600">{chk.evidenceSummary}</p>
               {chk.checkedAt && (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-600">
                   {lang === 'hi' ? 'जांच तिथि' : 'Checked'}: {formatIstDateTime(chk.checkedAt)}
                 </p>
               )}

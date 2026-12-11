@@ -32,7 +32,7 @@ export function AppShell({ user, lang, children }: AppShellProps) {
   const pathname = usePathname();
   const [switchingLang, setSwitchingLang] = useState(false);
 
-  const isPro = pathname.startsWith('/pro');
+  const isPro = pathname === '/pro' || pathname.startsWith('/pro/');
   const isAdmin = pathname.startsWith('/admin');
 
   const navItems = !user
@@ -67,18 +67,25 @@ export function AppShell({ user, lang, children }: AppShellProps) {
   async function toggleLang() {
     if (switchingLang) return;
     setSwitchingLang(true);
-    const nextLang = lang === 'en' ? 'hi' : 'en';
-    await fetch('/api/auth?mode=set_lang', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lang: nextLang }),
-    });
-    window.location.reload();
+    try {
+      const nextLang = lang === 'en' ? 'hi' : 'en';
+      await fetch('/api/auth?mode=set_lang', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lang: nextLang }),
+      });
+      window.location.reload();
+    } finally {
+      setSwitchingLang(false);
+    }
   }
 
   async function handleLogout() {
-    await fetch('/api/auth?mode=logout', { method: 'POST' });
-    window.location.href = '/login';
+    try {
+      await fetch('/api/auth?mode=logout', { method: 'POST' });
+    } finally {
+      window.location.href = '/login';
+    }
   }
 
   return (
@@ -98,6 +105,11 @@ export function AppShell({ user, lang, children }: AppShellProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {user && (
+              <span className="text-xs text-slate-600 mr-1">
+                {t(lang, 'signedIn')}: <strong className="text-slate-900">{user.displayName}</strong>
+              </span>
+            )}
             {!user ? (
               <Link
                 href={`/login?role=${isAdmin ? 'admin' : isPro ? 'professional' : 'customer'}`}
@@ -130,14 +142,14 @@ export function AppShell({ user, lang, children }: AppShellProps) {
         </div>
 
         <nav aria-label="Primary" className="border-t border-slate-100 bg-white">
-          <div className="max-w-6xl mx-auto px-4 flex gap-2 overflow-x-auto py-2">
+          <div className="max-w-6xl mx-auto px-4 flex flex-wrap gap-1.5 sm:gap-2 py-2">
             {navItems.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium min-h-[44px] inline-flex items-center ${
+                  className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium min-h-[44px] inline-flex items-center ${
                     active ? 'bg-teal-700 text-white shadow-2xs' : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -145,15 +157,11 @@ export function AppShell({ user, lang, children }: AppShellProps) {
                 </Link>
               );
             })}
-            <span className="ml-auto text-xs text-slate-500 self-center whitespace-nowrap pl-4">
-              {user ? (
-                <>
-                  {t(lang, 'signedIn')}: <strong className="text-slate-800">{user.displayName}</strong>
-                </>
-              ) : (
-                <span>{lang === 'hi' ? 'लॉगिन नहीं है (अतिथि)' : 'Not signed in (Guest)'}</span>
-              )}
-            </span>
+            {!user && (
+              <span className="ml-auto text-xs text-slate-600 self-center whitespace-nowrap pl-2">
+                {lang === 'hi' ? 'लॉगिन नहीं है (अतिथि)' : 'Not signed in (Guest)'}
+              </span>
+            )}
           </div>
         </nav>
       </header>

@@ -1,23 +1,37 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Video, Trash2 } from 'lucide-react';
 import type { Language } from '@/modules/types';
-import { formatInrFromPaise, t } from '@/lib/i18n';
+import { formatErrorMessage, formatInrFromPaise, t } from '@/lib/i18n';
 
-const FormSchema = z.object({
-  jobDescription: z.string().min(5, 'Describe the job in at least 5 characters.'),
-  localitySnapshot: z.string().min(2, 'Enter your locality.'),
-  exactAddressSnapshot: z.string().min(5, 'Enter exact flat/house address.'),
-  bookingKind: z.enum(['same_day', 'scheduled']),
-  scheduledStartIso: z.string().min(1),
-});
+function createFormSchema(lang: Language) {
+  return z.object({
+    jobDescription: z
+      .string()
+      .min(5, lang === 'hi' ? 'कृपया काम का कम से कम 5 अक्षरों में विवरण लिखें।' : 'Describe the job in at least 5 characters.'),
+    localitySnapshot: z
+      .string()
+      .min(2, lang === 'hi' ? 'कृपया अपना क्षेत्र दर्ज करें।' : 'Enter your locality.'),
+    exactAddressSnapshot: z
+      .string()
+      .min(5, lang === 'hi' ? 'कृपया पूरा मकान/फ्लैट पता दर्ज करें।' : 'Enter exact flat/house address.'),
+    bookingKind: z.enum(['same_day', 'scheduled']),
+    scheduledStartIso: z.string().min(1, lang === 'hi' ? 'कृपया दिनांक और समय चुनें।' : 'Select a date and time.'),
+  });
+}
 
-type FormValues = z.infer<typeof FormSchema>;
+type FormValues = z.infer<ReturnType<typeof createFormSchema>>;
+
+function toIstInputValue(date: Date): string {
+  // IST is UTC+5:30 (330 minutes)
+  const istMs = date.getTime() + 330 * 60_000;
+  return new Date(istMs).toISOString().slice(0, 16);
+}
 
 export function BookingForm(props: {
   professionalId: string;
@@ -35,19 +49,24 @@ export function BookingForm(props: {
 }) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  const { lang } = props;
+  const schema = useMemo(() => createFormSchema(lang), [lang]);
   const parsedDefault =
     props.defaultSlotIso && !Number.isNaN(Date.parse(props.defaultSlotIso))
       ? new Date(props.defaultSlotIso)
       : new Date(Date.now() + 2 * 3600_000);
-  // Format as local datetime-local string (YYYY-MM-DDTHH:mm)
-  const tzOffsetMs = parsedDefault.getTimezoneOffset() * 60_000;
-  const defaultSlot = new Date(parsedDefault.getTime() - tzOffsetMs).toISOString().slice(0, 16);
-  const { lang } = props;
+  const defaultSlot = toIstInputValue(parsedDefault);
 
   const [videoId, setVideoId] = useState<string | null>(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [videoError, setVideoError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+    };
+  }, [videoPreviewUrl]);
 
   async function handleVideoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -70,11 +89,14 @@ export function BookingForm(props: {
       const res = await fetch('/api/uploads/video', { method: 'POST', body: form });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setVideoError(data.error ?? 'Upload failed');
+        setVideoError(formatErrorMessage(lang, data?.error));
         return;
       }
+      if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
       setVideoId(data.videoId);
       setVideoPreviewUrl(URL.createObjectURL(file));
+    } catch {
+      setVideoError(formatErrorMessage(lang, 'NETWORK_ERROR'));
     } finally {
       setUploadingVideo(false);
     }
@@ -92,7 +114,7 @@ export function BookingForm(props: {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
-    resolver: zodResolver(FormSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       localitySnapshot: 'Indiranagar 12th Main',
       exactAddressSnapshot: 'Flat 302, Palm Grove Apartments, 12th Main, Indiranagar, Bengaluru',
@@ -103,32 +125,44 @@ export function BookingForm(props: {
 
   async function onSubmit(values: FormValues) {
     setServerError(null);
-    const idempotencyKey = `req-${props.professionalId}-${props.serviceId}-${Date.now()}`;
-    const res = await fetch('/api/bookings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        idempotencyKey,
-        professionalId: props.professionalId,
-        serviceId: props.serviceId,
-        zoneId: props.zoneId,
-        bookingKind: values.bookingKind,
-        jobDescription: values.jobDescription,
-        localitySnapshot: values.localitySnapshot,
-        exactAddressSnapshot: values.exactAddressSnapshot,
-        lat: 12.9709,
-        lng: 77.6408,
-        scheduledStartIso: new Date(values.scheduledStartIso).toISOString(),
-        problemVideoId: videoId ?? undefined,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      setServerError(data.error ?? 'Could not submit request.');
+    const parsedTime = Date.parse(`${values.scheduledStartIso}:00+05:30`);
+    const fallbackParsed = Date.parse(values.scheduledStartIso);
+    const startMs = Number.isFinite(parsedTime) ? parsedTime : fallbackParsed;
+    if (!Number.isFinite(startMs)) {
+      setServerError(formatErrorMessage(lang, 'INVALID_SCHEDULE_TIME'));
       return;
     }
-    router.push(`/bookings/${data.booking.id}`);
-    router.refresh();
+
+    try {
+      const idempotencyKey = `req-${props.professionalId}-${props.serviceId}-${Date.now()}`;
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          idempotencyKey,
+          professionalId: props.professionalId,
+          serviceId: props.serviceId,
+          zoneId: props.zoneId,
+          bookingKind: values.bookingKind,
+          jobDescription: values.jobDescription,
+          localitySnapshot: values.localitySnapshot,
+          exactAddressSnapshot: values.exactAddressSnapshot,
+          lat: 12.9709,
+          lng: 77.6408,
+          scheduledStartIso: new Date(startMs).toISOString(),
+          problemVideoId: videoId ?? undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setServerError(formatErrorMessage(lang, data?.error));
+        return;
+      }
+      router.push(`/bookings/${data.booking.id}`);
+      router.refresh();
+    } catch {
+      setServerError(formatErrorMessage(lang, 'NETWORK_ERROR'));
+    }
   }
 
   return (
@@ -228,7 +262,9 @@ export function BookingForm(props: {
             <Video className="w-4 h-4 text-teal-700" aria-hidden="true" />
             {lang === 'hi' ? 'समस्या का रिकॉर्ड किया गया वीडियो अपलोड करें (वैकल्पिक)' : 'Upload a recorded video of the problem (optional)'}
           </label>
-          <span className="text-[11px] text-slate-500">MP4 / WebM / MOV • Max 25 MB</span>
+          <span className="text-[11px] text-slate-600">
+            MP4 / WebM / MOV • {lang === 'hi' ? 'अधिकतम 25 MB' : 'Max 25 MB'}
+          </span>
         </div>
 
         {!videoPreviewUrl ? (

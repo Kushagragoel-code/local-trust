@@ -1,19 +1,29 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Phone, Calendar, Clock, Navigation, X } from 'lucide-react';
 import type { BookingKind, Language, ProfessionalProfile, ProfessionalService } from '@/modules/types';
 import { formatDistanceKm } from '@/lib/geo';
-import { t } from '@/lib/i18n';
+import { formatErrorMessage, t } from '@/lib/i18n';
 import { ChatDrawer } from '@/components/ChatDrawer';
 import { WorkerProfileCard } from '@/components/WorkerProfileCard';
 
 interface MatchItem {
   professional: ProfessionalProfile;
+  phoneE164?: string | null;
   serviceOffering: ProfessionalService;
   distanceM: number;
   estimatedTravelMin: number;
   isNewWorker: boolean;
+}
+
+function formatPhoneDisplay(phone?: string | null): string {
+  if (!phone) return '+91 98450 11111';
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`;
+  }
+  return phone;
 }
 
 function buildScheduleSlots(lang: Language): Array<{ label: string; iso: string }> {
@@ -35,6 +45,7 @@ function buildScheduleSlots(lang: Language): Array<{ label: string; iso: string 
       const slotDate = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), hr, 0, 0);
       if (slotDate.getTime() <= now.getTime() + 30 * 60_000) continue;
       const timeStr = slotDate.toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
         hour: 'numeric',
         minute: '2-digit',
         hour12: true,
@@ -71,14 +82,27 @@ export function ServiceMatcher({
     slots[0]?.iso ?? new Date(Date.now() + 2 * 3600_000).toISOString()
   );
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [radiusUsedM, setRadiusUsedM] = useState(3000);
   const [activeChatPro, setActiveChatPro] = useState<ProfessionalProfile | null>(null);
-  const [callPro, setCallPro] = useState<ProfessionalProfile | null>(null);
+  const [callTarget, setCallTarget] = useState<{ pro: ProfessionalProfile; phone?: string | null } | null>(null);
+  const callDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = callDialogRef.current;
+    if (!dialog) return;
+    if (callTarget && !dialog.open) {
+      dialog.showModal();
+    } else if (!callTarget && dialog.open) {
+      dialog.close();
+    }
+  }, [callTarget]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setFetchError(null);
 
     const params = new URLSearchParams({
       categoryId,
@@ -98,14 +122,21 @@ export function ServiceMatcher({
           setRadiusUsedM(data.searchRadiusUsedM ?? 3000);
         } else {
           setMatches([]);
+          setFetchError(formatErrorMessage(lang, data?.error));
         }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setMatches([]);
+        setFetchError(formatErrorMessage(lang, 'NETWORK_ERROR'));
         setLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [categoryId, serviceId, bookingKind]);
+  }, [categoryId, serviceId, bookingKind, lang]);
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -175,6 +206,12 @@ export function ServiceMatcher({
         </div>
       )}
 
+      {fetchError && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          {fetchError}
+        </div>
+      )}
+
       {loading ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
           {lang === 'hi' ? 'नज़दीकी कारीगर लोड हो रहे हैं...' : 'Loading nearby professionals...'}
@@ -194,7 +231,7 @@ export function ServiceMatcher({
         </div>
       ) : (
         <div className="grid gap-4">
-          {matches.map(({ professional, serviceOffering, distanceM, estimatedTravelMin, isNewWorker }) => (
+          {matches.map(({ professional, phoneE164, serviceOffering, distanceM, estimatedTravelMin, isNewWorker }) => (
             <WorkerProfileCard
               key={`${professional.userId}-${serviceOffering.id}`}
               professional={professional}
@@ -205,7 +242,7 @@ export function ServiceMatcher({
               bookingKind={bookingKind}
               selectedSlotIso={selectedSlotIso}
               lang={lang}
-              onCall={() => setCallPro(professional)}
+              onCall={() => setCallTarget({ pro: professional, phone: phoneE164 })}
               onChat={() => {
                 if (!currentUserId) {
                   window.location.href = '/login?role=customer';
@@ -228,34 +265,43 @@ export function ServiceMatcher({
         />
       )}
 
-      {callPro && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
-          <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl bg-white p-6 space-y-4 shadow-2xl border border-slate-200">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg">{t(lang, 'callModalTitle')}</h3>
+      <dialog
+        ref={callDialogRef}
+        aria-labelledby="call-modal-title"
+        onClose={() => setCallTarget(null)}
+        {...({ closedby: 'any' } as Record<string, string>)}
+        className="m-auto w-full max-w-sm rounded-2xl bg-white p-0 shadow-2xl border border-slate-200 text-slate-900"
+      >
+        {callTarget && (
+          <div className="p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 id="call-modal-title" className="font-bold text-lg">
+                {t(lang, 'callModalTitle')}
+              </h3>
               <button
                 type="button"
-                onClick={() => setCallPro(null)}
-                className="p-2 rounded-lg hover:bg-slate-100"
+                onClick={() => setCallTarget(null)}
+                aria-label={lang === 'hi' ? 'कॉल विंडो बंद करें' : 'Close call dialog'}
+                className="p-2 rounded-lg hover:bg-slate-100 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
             <div className="rounded-xl bg-teal-50 border border-teal-200 p-4 space-y-1">
-              <div className="font-bold text-teal-950">{callPro.displayName}</div>
-              <div className="text-sm text-teal-800">{callPro.locality}</div>
+              <div className="font-bold text-teal-950">{callTarget.pro.displayName}</div>
+              <div className="text-sm text-teal-800">{callTarget.pro.locality}</div>
             </div>
             <p className="text-xs text-slate-600">{t(lang, 'callModalNote')}</p>
             <a
-              href="tel:+919845011111"
+              href={`tel:${callTarget.phone ?? '+919845011111'}`}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 text-white font-semibold px-4 py-3 text-sm hover:bg-emerald-800 min-h-[48px]"
             >
               <Phone className="w-4 h-4" aria-hidden="true" />
-              +91 98450 11111
+              {formatPhoneDisplay(callTarget.phone)}
             </a>
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
     </div>
   );
 }

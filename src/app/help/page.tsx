@@ -1,7 +1,7 @@
 import { getStore } from '@/lib/store';
 import { getCurrentLanguage, getCurrentUser } from '@/lib/session';
 import { StatusBadge } from '@/components/AppShell';
-import { formatIstDateTime, t } from '@/lib/i18n';
+import { formatCaseStatus, formatIstDateTime, t } from '@/lib/i18n';
 
 export default async function HelpPage() {
   const [lang, user] = await Promise.all([getCurrentLanguage(), getCurrentUser()]);
@@ -51,7 +51,7 @@ export default async function HelpPage() {
                     {c.bookingId} • {formatIstDateTime(c.acknowledgeDueAt)}
                   </div>
                 </div>
-                <StatusBadge label={c.status} tone={c.status === 'resolved' ? 'success' : 'warn'} />
+                <StatusBadge label={formatCaseStatus(lang, c.status)} tone={c.status === 'resolved' ? 'success' : 'warn'} />
               </div>
             ))}
           </div>

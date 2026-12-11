@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/lib/session';
 import { decideQuoteVersion, submitQuoteVersion } from '@/modules/quotes/service';
+import { syncBookingToSupabase, syncQuoteToSupabase } from '@/lib/supabase/sync';
 
 const SubmitQuoteSchema = z.object({
   bookingId: z.string().min(1),
@@ -31,6 +32,10 @@ export async function POST(req: Request) {
       customerId: user.id,
       decision: parsed.data.decision,
     });
+    if (res.ok) {
+      await syncQuoteToSupabase(res.quote);
+      await syncBookingToSupabase(res.booking);
+    }
     return NextResponse.json(res, { status: res.ok ? 200 : 409 });
   }
 
@@ -47,6 +52,10 @@ export async function POST(req: Request) {
       { itemType: 'material', label: 'Materials (itemised)', quantity: 1, unitPricePaise: parsed.data.materialsPaise },
     ],
   });
+
+  if (res.ok) {
+    await syncQuoteToSupabase(res.quote);
+  }
 
   return NextResponse.json(res, { status: res.ok ? 201 : 400 });
 }

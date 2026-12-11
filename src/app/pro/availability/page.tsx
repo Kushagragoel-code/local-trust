@@ -5,9 +5,15 @@ import { RequireAuthCard } from '@/components/RequireAuthCard';
 
 export default async function ProAvailabilityPage() {
   const [user, lang] = await Promise.all([getCurrentUser(), getCurrentLanguage()]);
-  if (!user) return <RequireAuthCard role="professional" lang={lang} />;
+  if (!user || !user.roles.includes('professional')) return <RequireAuthCard role="professional" lang={lang} />;
   const pro = getStore().professionals.get(user.id);
-  if (!pro) return <div className="p-6 bg-white rounded-xl">Professional profile not found.</div>;
+  if (!pro) {
+    return (
+      <div className="p-6 bg-white rounded-xl border border-slate-200 text-sm text-slate-700">
+        {lang === 'hi' ? 'कारीगर प्रोफ़ाइल नहीं मिली।' : 'Professional profile not found.'}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

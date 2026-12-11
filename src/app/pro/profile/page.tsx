@@ -1,15 +1,21 @@
 import { getStore } from '@/lib/store';
 import { getCurrentLanguage, getCurrentUser } from '@/lib/session';
-import { formatInrFromPaise, t } from '@/lib/i18n';
+import { formatInrFromPaise, formatProfileStatus, t } from '@/lib/i18n';
 import { StatusBadge } from '@/components/AppShell';
 import { RequireAuthCard } from '@/components/RequireAuthCard';
 
 export default async function ProProfilePage() {
   const [user, lang] = await Promise.all([getCurrentUser(), getCurrentLanguage()]);
-  if (!user) return <RequireAuthCard role="professional" lang={lang} />;
+  if (!user || !user.roles.includes('professional')) return <RequireAuthCard role="professional" lang={lang} />;
   const store = getStore();
   const pro = store.professionals.get(user.id);
-  if (!pro) return <div className="p-6 bg-white rounded-xl">Profile not found.</div>;
+  if (!pro) {
+    return (
+      <div className="p-6 bg-white rounded-xl border border-slate-200 text-sm text-slate-700">
+        {lang === 'hi' ? 'प्रोफ़ाइल नहीं मिली।' : 'Profile not found.'}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -19,7 +25,7 @@ export default async function ProProfilePage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2">
         <div className="flex items-center gap-2">
           <strong className="text-lg">{pro.displayName}</strong>
-          <StatusBadge label={pro.profileStatus} tone={pro.profileStatus === 'approved' ? 'success' : 'warn'} />
+          <StatusBadge label={formatProfileStatus(lang, pro.profileStatus)} tone={pro.profileStatus === 'approved' ? 'success' : 'warn'} />
         </div>
         <p className="text-sm text-slate-600">{pro.bio}</p>
         <p className="text-xs text-slate-500">

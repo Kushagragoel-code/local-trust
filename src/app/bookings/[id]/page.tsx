@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getStore } from '@/lib/store';
 import { getCurrentLanguage, getCurrentUser } from '@/lib/session';
-import { formatBookingStatus, formatInrFromPaise, formatIstDateTime, formatPaymentStatus, t } from '@/lib/i18n';
+import { formatBookingStatus, formatInrFromPaise, formatIstDateTime, formatPaymentStatus, formatQuoteStatus, t } from '@/lib/i18n';
 import { StatusBadge } from '@/components/AppShell';
 import { CustomerBookingActions } from '@/components/CustomerBookingActions';
 import { RequireAuthCard } from '@/components/RequireAuthCard';
@@ -31,11 +31,13 @@ export default async function CustomerBookingDetailPage({
   }
 
   const pro = store.professionals.get(booking.professionalId);
+  const proUser = store.users.get(booking.professionalId);
   const svc = store.services.get(booking.serviceId);
   const events = store.bookingEvents.filter((e) => e.bookingId === booking.id);
   const quotes = Array.from(store.quotes.values())
     .filter((q) => q.bookingId === booking.id)
     .sort((a, b) => b.versionNumber - a.versionNumber);
+  const approvedQuote = quotes.find((q) => q.status === 'approved');
   const payment = Array.from(store.paymentRecords.values()).find((p) => p.bookingId === booking.id);
   const hasReview = Array.from(store.reviews.values()).some((r) => r.bookingId === booking.id);
 
@@ -82,7 +84,7 @@ export default async function CustomerBookingDetailPage({
           <div className="text-xs text-slate-500">{t(lang, 'quoteStatus')}</div>
           <div className="font-bold mt-1">
             {quotes[0]
-              ? `v${quotes[0].versionNumber} • ${quotes[0].status} (${formatInrFromPaise(quotes[0].totalPaise)})`
+              ? `v${quotes[0].versionNumber} • ${formatQuoteStatus(lang, quotes[0].status)} (${formatInrFromPaise(quotes[0].totalPaise)})`
               : booking.priceMode === 'fixed'
                 ? t(lang, 'fixedPrice')
                 : lang === 'hi'
@@ -101,7 +103,9 @@ export default async function CustomerBookingDetailPage({
       <CustomerBookingActions
         booking={booking}
         proName={pro?.displayName ?? booking.professionalId}
+        proPhone={proUser?.phoneE164 ?? undefined}
         latestQuote={quotes[0]}
+        approvedQuote={approvedQuote}
         payment={payment}
         hasReview={hasReview}
         lang={lang}

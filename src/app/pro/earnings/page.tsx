@@ -1,12 +1,12 @@
 import { getStore } from '@/lib/store';
 import { getCurrentLanguage, getCurrentUser } from '@/lib/session';
-import { formatInrFromPaise } from '@/lib/i18n';
+import { formatInrFromPaise, formatPaymentStatus } from '@/lib/i18n';
 import { StatusBadge } from '@/components/AppShell';
 import { RequireAuthCard } from '@/components/RequireAuthCard';
 
 export default async function ProEarningsPage() {
   const [user, lang] = await Promise.all([getCurrentUser(), getCurrentLanguage()]);
-  if (!user) return <RequireAuthCard role="professional" lang={lang} />;
+  if (!user || !user.roles.includes('professional')) return <RequireAuthCard role="professional" lang={lang} />;
   const store = getStore();
   const proId = user.id;
   const myBookings = Array.from(store.bookings.values()).filter((b) => b.professionalId === proId);
@@ -43,10 +43,23 @@ export default async function ProEarningsPage() {
         ) : (
           myPayments.map((p) => (
             <div key={p.id} className="flex justify-between items-center border-t border-slate-100 pt-3 first:border-t-0 text-sm">
-              <span>{p.bookingId} • {p.method ?? 'pending'}</span>
+              <span>
+                {p.bookingId} •{' '}
+                {p.method
+                  ? p.method === 'upi_direct'
+                    ? lang === 'hi'
+                      ? 'सीधा UPI'
+                      : 'Direct UPI'
+                    : lang === 'hi'
+                      ? 'नकद'
+                      : 'Cash'
+                  : lang === 'hi'
+                    ? 'लंबित'
+                    : 'Pending'}
+              </span>
               <div className="flex items-center gap-2">
                 <strong>{formatInrFromPaise(p.confirmedAmountPaise ?? p.reportedAmountPaise ?? p.expectedAmountPaise)}</strong>
-                <StatusBadge label={p.status.replaceAll('_', ' ')} tone={p.status === 'professional_confirmed_received' ? 'success' : 'warn'} />
+                <StatusBadge label={formatPaymentStatus(lang, p.status)} tone={p.status === 'professional_confirmed_received' ? 'success' : 'warn'} />
               </div>
             </div>
           ))

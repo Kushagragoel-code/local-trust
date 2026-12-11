@@ -1,10 +1,16 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { cookies } from 'next/headers';
-import { requestLoginOtp, verifyLoginOtp, verifyStaffLogin } from '@/modules/auth/service';
+import {
+  normalizeIndianPhone,
+  requestLoginOtp,
+  verifyLoginOtp,
+  verifyStaffLogin,
+} from '@/modules/auth/service';
 import { getStore } from '@/lib/store';
 import { LANG_COOKIE, SESSION_COOKIE } from '@/lib/session';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { ensureSupabaseUser, fetchSupabaseUser } from '@/lib/supabase/sync';
 
 const DemoSwitchSchema = z.object({
   userId: z.string().min(1),
@@ -39,6 +45,17 @@ export async function POST(req: Request) {
     const parsed = OtpRequestSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT' }, { status: 400 });
     try {
+      const normalized = normalizeIndianPhone(parsed.data.phone);
+      if (isSupabaseConfigured()) {
+        const supabase = await createSupabaseServerClient();
+        if (supabase) {
+          const { error } = await supabase.auth.signInWithOtp({ phone: normalized });
+          if (!error) {
+            return NextResponse.json({ ok: true, phone: normalized });
+          }
+        }
+      }
+
       const res = await requestLoginOtp(parsed.data.phone);
       return NextResponse.json(res, { status: res.ok ? 200 : 429 });
     } catch {
@@ -49,6 +66,40 @@ export async function POST(req: Request) {
   if (mode === 'verify_otp') {
     const parsed = OtpVerifySchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT' }, { status: 400 });
+
+    if (isSupabaseConfigured()) {
+      try {
+        const normalized = normalizeIndianPhone(parsed.data.phone);
+        const supabase = await createSupabaseServerClient();
+        if (supabase) {
+          const { data, error } = await supabase.auth.verifyOtp({
+            phone: normalized,
+            token: parsed.data.code,
+            type: 'sms',
+          });
+          if (!error && data.user) {
+            const dbUser = await ensureSupabaseUser({
+              id: data.user.id,
+              phoneE164: normalized,
+              displayName:
+                parsed.data.roleIntent === 'professional'
+                  ? `Pro ${normalized.slice(-4)}`
+                  : `User ${normalized.slice(-4)}`,
+              role: parsed.data.roleIntent,
+            });
+            if (dbUser) {
+              getStore().users.set(dbUser.id, dbUser);
+              const cookieStore = await cookies();
+              cookieStore.set(SESSION_COOKIE, dbUser.id, { path: '/', sameSite: 'lax' });
+              return NextResponse.json({ ok: true, user: dbUser });
+            }
+          }
+        }
+      } catch {
+        // Fall through to local OTP verification if Supabase SMS is not configured
+      }
+    }
+
     const res = verifyLoginOtp(parsed.data.phone, parsed.data.code, parsed.data.roleIntent);
     if (!res.ok) return NextResponse.json(res, { status: 400 });
     const cookieStore = await cookies();
@@ -67,6 +118,29 @@ export async function POST(req: Request) {
   if (mode === 'staff_login') {
     const parsed = StaffLoginSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT' }, { status: 400 });
+
+    if (isSupabaseConfigured()) {
+      const supabase = await createSupabaseServerClient();
+      if (supabase) {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: parsed.data.email,
+          password: parsed.data.password,
+        });
+        if (!error && data.user) {
+          const dbUser = await fetchSupabaseUser(data.user.id);
+          const hasStaff = dbUser?.roles.some((r) =>
+            ['verifier', 'support', 'finance_viewer', 'super_admin'].includes(r)
+          );
+          if (dbUser && hasStaff && dbUser.accountStatus === 'active') {
+            getStore().users.set(dbUser.id, dbUser);
+            const cookieStore = await cookies();
+            cookieStore.set(SESSION_COOKIE, dbUser.id, { path: '/', sameSite: 'lax' });
+            return NextResponse.json({ ok: true, user: dbUser });
+          }
+        }
+      }
+    }
+
     const res = verifyStaffLogin(parsed.data);
     if (!res.ok) return NextResponse.json(res, { status: 401 });
     const cookieStore = await cookies();
@@ -75,9 +149,11 @@ export async function POST(req: Request) {
   }
 
   if (mode === 'logout') {
-    const supabase = await createSupabaseServerClient();
-    if (supabase) {
-      await supabase.auth.signOut().catch(() => null);
+    if (isSupabaseConfigured()) {
+      const supabase = await createSupabaseServerClient();
+      if (supabase) {
+        await supabase.auth.signOut().catch(() => null);
+      }
     }
     const cookieStore = await cookies();
     cookieStore.delete(SESSION_COOKIE);

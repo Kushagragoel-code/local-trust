@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { getStore } from '@/lib/store';
 import { getCurrentLanguage, getCurrentUser } from '@/lib/session';
+import { formatProfileStatus } from '@/lib/i18n';
 import { StatusBadge } from '@/components/AppShell';
 import { RequireAuthCard } from '@/components/RequireAuthCard';
 
 export default async function ProStatusPage() {
   const [user, lang] = await Promise.all([getCurrentUser(), getCurrentLanguage()]);
-  if (!user) return <RequireAuthCard role="professional" lang={lang} />;
+  if (!user || !user.roles.includes('professional')) return <RequireAuthCard role="professional" lang={lang} />;
   const store = getStore();
   const app = Array.from(store.verificationApplications.values()).find(
     (a) => a.professionalId === user.id
@@ -25,7 +26,7 @@ export default async function ProStatusPage() {
         </p>
       ) : (
         <div className="space-y-2">
-          <StatusBadge label={app.status.replaceAll('_', ' ')} tone={app.status === 'approved' ? 'success' : 'warn'} />
+          <StatusBadge label={formatProfileStatus(lang, app.status)} tone={app.status === 'approved' ? 'success' : 'warn'} />
           <p className="text-sm text-slate-700">
             {lang === 'hi' ? 'सत्यापन टिप्पणी' : 'Assessor notes'}: {app.assessorNotes ?? (lang === 'hi' ? 'समीक्षाधीन (लक्ष्य: 2 कार्यदिवस)' : 'Under review (target: 2 working days)')}
           </p>
