@@ -31,7 +31,7 @@ export async function fetchSupabaseUser(userId: string): Promise<User | null> {
 
   const { data: row, error } = await db
     .from('users')
-    .select('id, phone_e164, email, display_name, account_status, preferred_language, created_at')
+    .select('id, phone_e164, email, account_status, preferred_language, created_at')
     .eq('id', userId)
     .maybeSingle();
 
@@ -44,11 +44,21 @@ export async function fetchSupabaseUser(userId: string): Promise<User | null> {
 
   const roles = (roleRows?.map((r) => r.role as AppRole) ?? ['customer']) as AppRole[];
 
+  let displayName = row.email?.split('@')[0] ?? row.phone_e164 ?? 'User';
+  const admin = createSupabaseAdminClient();
+  if (admin) {
+    const { data: authData } = await admin.auth.admin.getUserById(userId).catch(() => ({ data: null }));
+    const metaName = authData?.user?.user_metadata?.display_name;
+    if (typeof metaName === 'string' && metaName.trim()) {
+      displayName = metaName.trim();
+    }
+  }
+
   return {
     id: row.id,
     phoneE164: row.phone_e164,
     email: row.email,
-    displayName: row.display_name,
+    displayName,
     accountStatus: row.account_status,
     preferredLanguage: row.preferred_language === 'en' ? 'en' : 'hi',
     roles: roles.length > 0 ? roles : ['customer'],
@@ -79,9 +89,9 @@ export async function ensureSupabaseUser(params: {
       id: params.id,
       phone_e164: params.phoneE164 ?? null,
       email: params.email ?? null,
-      display_name: params.displayName,
       account_status: 'active',
       preferred_language: lang,
+      is_adult: true,
     },
     { onConflict: 'id' }
   );
@@ -91,7 +101,8 @@ export async function ensureSupabaseUser(params: {
   const role = params.role ?? 'customer';
   await db.from('user_roles').upsert({ user_id: params.id, role }, { onConflict: 'user_id,role' });
 
-  return fetchSupabaseUser(params.id);
+  const fetched = await fetchSupabaseUser(params.id);
+  return fetched ? { ...fetched, displayName: params.displayName || fetched.displayName } : null;
 }
 
 export async function syncBookingToSupabase(booking: Booking): Promise<void> {

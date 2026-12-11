@@ -9,7 +9,11 @@ import {
 } from '@/modules/auth/service';
 import { getStore } from '@/lib/store';
 import { LANG_COOKIE, SESSION_COOKIE } from '@/lib/session';
-import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+  isSupabaseConfigured,
+} from '@/lib/supabase/server';
 import { ensureSupabaseUser, fetchSupabaseUser } from '@/lib/supabase/sync';
 
 const DemoSwitchSchema = z.object({
@@ -34,6 +38,19 @@ const StaffLoginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
   totpCode: z.string().length(6),
+});
+
+const EmailSignupSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+  displayName: z.string().trim().min(2).max(80),
+  roleIntent: z.enum(['customer', 'professional']).default('customer'),
+});
+
+const EmailLoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+  roleIntent: z.enum(['customer', 'professional']).default('customer'),
 });
 
 export async function POST(req: Request) {
@@ -146,6 +163,111 @@ export async function POST(req: Request) {
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE, res.user.id, { path: '/', sameSite: 'lax' });
     return NextResponse.json({ ok: true, user: res.user });
+  }
+
+  if (mode === 'email_signup') {
+    const parsed = EmailSignupSchema.safeParse(body);
+    if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT' }, { status: 400 });
+
+    const emailLower = parsed.data.email.trim().toLowerCase();
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json({ error: 'SUPABASE_NOT_CONFIGURED' }, { status: 503 });
+    }
+
+    const admin = createSupabaseAdminClient();
+    const supabase = await createSupabaseServerClient();
+    let userId: string | null = null;
+
+    if (admin) {
+      const { data: created, error: createErr } = await admin.auth.admin.createUser({
+        email: emailLower,
+        password: parsed.data.password,
+        email_confirm: true,
+        user_metadata: { display_name: parsed.data.displayName },
+      });
+      if (createErr || !created.user) {
+        const msg = createErr?.message ?? 'SIGNUP_FAILED';
+        const code = msg.toLowerCase().includes('already') ? 'EMAIL_ALREADY_EXISTS' : 'SIGNUP_FAILED';
+        return NextResponse.json({ error: code, message: msg }, { status: code === 'EMAIL_ALREADY_EXISTS' ? 409 : 400 });
+      }
+      userId = created.user.id;
+      if (supabase) {
+        await supabase.auth.signInWithPassword({ email: emailLower, password: parsed.data.password }).catch(() => null);
+      }
+    } else if (supabase) {
+      const { data: signedUp, error: signUpErr } = await supabase.auth.signUp({
+        email: emailLower,
+        password: parsed.data.password,
+        options: { data: { display_name: parsed.data.displayName } },
+      });
+      if (signUpErr || !signedUp.user) {
+        return NextResponse.json({ error: 'SIGNUP_FAILED', message: signUpErr?.message }, { status: 400 });
+      }
+      userId = signedUp.user.id;
+    }
+
+    if (!userId) {
+      return NextResponse.json({ error: 'SIGNUP_FAILED' }, { status: 500 });
+    }
+
+    const dbUser = await ensureSupabaseUser({
+      id: userId,
+      email: emailLower,
+      displayName: parsed.data.displayName,
+      role: parsed.data.roleIntent,
+    });
+
+    if (!dbUser) {
+      return NextResponse.json({ error: 'USER_SYNC_FAILED' }, { status: 500 });
+    }
+
+    getStore().users.set(dbUser.id, dbUser);
+    const cookieStore = await cookies();
+    cookieStore.set(SESSION_COOKIE, dbUser.id, { path: '/', sameSite: 'lax' });
+    return NextResponse.json({ ok: true, user: dbUser });
+  }
+
+  if (mode === 'email_login') {
+    const parsed = EmailLoginSchema.safeParse(body);
+    if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT' }, { status: 400 });
+
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json({ error: 'SUPABASE_NOT_CONFIGURED' }, { status: 503 });
+    }
+
+    const emailLower = parsed.data.email.trim().toLowerCase();
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
+      return NextResponse.json({ error: 'SUPABASE_UNAVAILABLE' }, { status: 503 });
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: emailLower,
+      password: parsed.data.password,
+    });
+    if (error || !data.user) {
+      return NextResponse.json({ error: 'INVALID_CREDENTIALS' }, { status: 401 });
+    }
+
+    const metaName =
+      typeof data.user.user_metadata?.display_name === 'string' && data.user.user_metadata.display_name.trim()
+        ? data.user.user_metadata.display_name.trim()
+        : emailLower.split('@')[0] ?? 'User';
+
+    const dbUser = await ensureSupabaseUser({
+      id: data.user.id,
+      email: data.user.email ?? emailLower,
+      displayName: metaName,
+      role: parsed.data.roleIntent,
+    });
+    if (!dbUser) {
+      return NextResponse.json({ error: 'USER_SYNC_FAILED' }, { status: 500 });
+    }
+
+    getStore().users.set(dbUser.id, dbUser);
+    const cookieStore = await cookies();
+    cookieStore.set(SESSION_COOKIE, dbUser.id, { path: '/', sameSite: 'lax' });
+    return NextResponse.json({ ok: true, user: dbUser });
   }
 
   if (mode === 'logout') {

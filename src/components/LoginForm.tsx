@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Smartphone, Wrench, Lock, ArrowRight, RefreshCw } from 'lucide-react';
+import { ShieldCheck, Smartphone, Wrench, Lock, ArrowRight, RefreshCw, Mail } from 'lucide-react';
 import type { Language } from '@/modules/types';
 
 type LoginTab = 'customer' | 'professional' | 'admin';
@@ -14,6 +14,13 @@ export function LoginForm({
   lang: Language;
 }) {
   const [tab, setTab] = useState<LoginTab>(initialTab);
+
+  // Customer / Pro auth method & email state
+  const [authMethod, setAuthMethod] = useState<'email' | 'phone'>('email');
+  const [emailMode, setEmailMode] = useState<'signup' | 'login'>('signup');
+  const [displayName, setDisplayName] = useState('');
+  const [userEmail, setUserEmail] = useState('');
+  const [userPassword, setUserPassword] = useState('');
 
   // Customer / Pro OTP state
   const [phone, setPhone] = useState('');
@@ -42,6 +49,49 @@ export function LoginForm({
     setOtpSent(false);
     setOtpCode('');
     setDevOtpHint(null);
+  }
+
+  async function handleEmailAuth(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const mode = emailMode === 'signup' ? 'email_signup' : 'email_login';
+      const payload =
+        emailMode === 'signup'
+          ? {
+              email: userEmail,
+              password: userPassword,
+              displayName,
+              roleIntent: tab === 'professional' ? 'professional' : 'customer',
+            }
+          : {
+              email: userEmail,
+              password: userPassword,
+              roleIntent: tab === 'professional' ? 'professional' : 'customer',
+            };
+      const res = await fetch(`/api/auth?mode=${mode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        if (data.error === 'EMAIL_ALREADY_EXISTS') {
+          setError(lang === 'hi' ? 'यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें।' : 'Email already registered. Please sign in.');
+        } else if (data.error === 'INVALID_CREDENTIALS') {
+          setError(lang === 'hi' ? 'गलत ईमेल या पासवर्ड।' : 'Invalid email or password.');
+        } else {
+          setError(data.message ?? data.error ?? (lang === 'hi' ? 'प्रमाणीकरण विफल रहा।' : 'Authentication failed.'));
+        }
+        return;
+      }
+      window.location.href = tab === 'professional' ? '/pro' : '/';
+    } catch {
+      setError(lang === 'hi' ? 'नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।' : 'Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleRequestOtp(e: React.FormEvent) {
@@ -205,7 +255,145 @@ export function LoginForm({
 
         {tab !== 'admin' ? (
           <>
-            <div className="lt-card-muted rounded-[16px] p-4 text-xs text-[var(--lt-ink-secondary)] space-y-1">
+            {/* Email vs Phone OTP Toggle */}
+            <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[var(--lt-surface-muted)] border border-[var(--lt-border)] p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMethod('email');
+                  setError(null);
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-full py-2 px-3 text-xs font-medium transition ${
+                  authMethod === 'email'
+                    ? 'bg-[var(--lt-surface)] text-[var(--lt-ink)] shadow-xs'
+                    : 'text-[var(--lt-ink-muted)] hover:text-[var(--lt-ink)]'
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5" strokeWidth={1.6} aria-hidden="true" />
+                <span>{lang === 'hi' ? 'ईमेल से' : 'Email'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMethod('phone');
+                  setError(null);
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-full py-2 px-3 text-xs font-medium transition ${
+                  authMethod === 'phone'
+                    ? 'bg-[var(--lt-surface)] text-[var(--lt-ink)] shadow-xs'
+                    : 'text-[var(--lt-ink-muted)] hover:text-[var(--lt-ink)]'
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5" strokeWidth={1.6} aria-hidden="true" />
+                <span>{lang === 'hi' ? 'फ़ोन OTP' : 'Phone OTP'}</span>
+              </button>
+            </div>
+
+            {authMethod === 'email' ? (
+              <form onSubmit={handleEmailAuth} className="space-y-4">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-[var(--lt-ink)]">
+                    {emailMode === 'signup'
+                      ? lang === 'hi'
+                        ? 'नया खाता बनाएं'
+                        : 'Create new account'
+                      : lang === 'hi'
+                        ? 'मौजूदा खाते में लॉगिन करें'
+                        : 'Sign in with email'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmailMode(emailMode === 'signup' ? 'login' : 'signup');
+                      setError(null);
+                    }}
+                    className="underline text-[var(--lt-ink-secondary)] hover:text-[var(--lt-ink)]"
+                  >
+                    {emailMode === 'signup'
+                      ? lang === 'hi'
+                        ? 'पहले से खाता है? लॉगिन करें'
+                        : 'Already have an account? Sign in'
+                      : lang === 'hi'
+                        ? 'नया खाता बनाएं'
+                        : 'Need an account? Sign up'}
+                  </button>
+                </div>
+
+                {emailMode === 'signup' && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="displayNameInput" className="block text-sm font-medium text-[var(--lt-ink)]">
+                      {lang === 'hi' ? 'पूरा नाम' : 'Full Name'}
+                    </label>
+                    <input
+                      id="displayNameInput"
+                      type="text"
+                      required
+                      minLength={2}
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder={lang === 'hi' ? 'राहुल शर्मा' : 'Aarav Sharma'}
+                      className="lt-input w-full px-4 py-2.5 text-sm min-h-[46px]"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label htmlFor="userEmailInput" className="block text-sm font-medium text-[var(--lt-ink)]">
+                    {lang === 'hi' ? 'ईमेल पता' : 'Email Address'}
+                  </label>
+                  <input
+                    id="userEmailInput"
+                    type="email"
+                    required
+                    value={userEmail}
+                    onChange={(e) => setUserEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="lt-input w-full px-4 py-2.5 text-sm min-h-[46px]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="userPasswordInput" className="block text-sm font-medium text-[var(--lt-ink)]">
+                    {lang === 'hi' ? 'पासवर्ड (कम से कम 6 अक्षर)' : 'Password (min 6 chars)'}
+                  </label>
+                  <input
+                    id="userPasswordInput"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={userPassword}
+                    onChange={(e) => setUserPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="lt-input w-full px-4 py-2.5 text-sm min-h-[46px]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="lt-btn-primary w-full pl-6 pr-2.5 py-2.5 text-sm disabled:opacity-50"
+                >
+                  <span className="flex-1 text-center">
+                    {loading
+                      ? lang === 'hi'
+                        ? 'प्रतीक्षा करें...'
+                        : 'Please wait...'
+                      : emailMode === 'signup'
+                        ? lang === 'hi'
+                          ? 'खाता बनाएं'
+                          : 'Create Account'
+                        : lang === 'hi'
+                          ? 'लॉगिन करें'
+                          : 'Sign In'}
+                  </span>
+                  <span className="w-8 h-8 rounded-full bg-[var(--lt-accent-fg)] text-[var(--lt-accent)] inline-flex items-center justify-center">
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                </button>
+              </form>
+            ) : (
+              <>
+                <div className="lt-card-muted rounded-[16px] p-4 text-xs text-[var(--lt-ink-secondary)] space-y-1">
               <div className="font-medium text-[var(--lt-ink)] flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[var(--lt-verified-fg)]" strokeWidth={1.6} aria-hidden="true" />
                 {tab === 'customer'
@@ -335,6 +523,8 @@ export function LoginForm({
                   </button>
                 </div>
               </form>
+            )}
+              </>
             )}
           </>
         ) : (
