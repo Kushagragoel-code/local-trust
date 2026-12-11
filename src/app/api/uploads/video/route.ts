@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { getCurrentUser } from '@/lib/session';
 import { getStore } from '@/lib/store';
 import { uploadSecurityAdapter } from '@/lib/providers/adapters';
+import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
@@ -23,12 +24,23 @@ export async function POST(req: Request) {
   }
 
   const id = `vid-${randomUUID().slice(0, 8)}`;
+  const fileName = file.name || 'problem-video.mp4';
+
+  const supabaseAdmin = createSupabaseAdminClient();
+  if (supabaseAdmin) {
+    const objectPath = `${user.id}/${id}-${fileName}`;
+    await supabaseAdmin.storage.from('problem-videos').upload(objectPath, buffer, {
+      contentType: file.type,
+      upsert: false,
+    });
+  }
+
   getStore().problemVideos.set(id, {
     id,
     ownerId: user.id,
     mimeType: file.type,
     sizeBytes: file.size,
-    fileName: file.name || 'problem-video.mp4',
+    fileName,
     data: buffer,
     createdAt: new Date().toISOString(),
   });
