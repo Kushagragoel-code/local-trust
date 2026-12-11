@@ -102,7 +102,9 @@ export function verifyStaffLogin(params: {
   const normalizedEmail = params.email.trim().toLowerCase();
   const aliasedEmail = normalizedEmail.endsWith('@nexdo.in')
     ? normalizedEmail.replace(/@nexdo\.in$/, '@localtrust.in')
-    : normalizedEmail;
+    : normalizedEmail.endsWith('@localtrust.in')
+      ? normalizedEmail.replace(/@localtrust\.in$/, '@nexdo.in')
+      : normalizedEmail;
   const user = Array.from(store.users.values()).find(
     (u) => u.email?.toLowerCase() === normalizedEmail || u.email?.toLowerCase() === aliasedEmail
   );
@@ -120,8 +122,8 @@ export function verifyStaffLogin(params: {
     return { ok: false, error: 'FORBIDDEN_STAFF_ROLE' };
   }
 
-  const expectedPass = process.env.STAFF_DEMO_PASSWORD ?? 'LocalTrust#2026';
-  const acceptedPasswords = new Set([expectedPass, 'NexDo#2026']);
+  const expectedPass = process.env.STAFF_DEMO_PASSWORD ?? 'NexDo#2026';
+  const acceptedPasswords = new Set([expectedPass, 'NexDo#2026', 'LocalTrust#2026']);
   if (!acceptedPasswords.has(params.password)) {
     return { ok: false, error: 'INVALID_CREDENTIALS' };
   }

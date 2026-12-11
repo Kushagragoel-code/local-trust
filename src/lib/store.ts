@@ -147,7 +147,7 @@ export function createSeededStore(): AppStore {
       {
         id: 'staff-verifier',
         phoneE164: null,
-        email: 'verifier@localtrust.in',
+        email: 'verifier@nexdo.in',
         displayName: 'Meera Iyer (Verifier)',
         accountStatus: 'active',
         preferredLanguage: 'en',
@@ -161,7 +161,7 @@ export function createSeededStore(): AppStore {
       {
         id: 'staff-support',
         phoneE164: null,
-        email: 'support@localtrust.in',
+        email: 'support@nexdo.in',
         displayName: 'Arjun Das (Support)',
         accountStatus: 'active',
         preferredLanguage: 'en',
@@ -175,7 +175,7 @@ export function createSeededStore(): AppStore {
       {
         id: 'staff-finance',
         phoneE164: null,
-        email: 'finance@localtrust.in',
+        email: 'finance@nexdo.in',
         displayName: 'Kavita Joshi (Finance)',
         accountStatus: 'active',
         preferredLanguage: 'en',
@@ -189,7 +189,7 @@ export function createSeededStore(): AppStore {
       {
         id: 'staff-admin',
         phoneE164: null,
-        email: 'admin@localtrust.in',
+        email: 'admin@nexdo.in',
         displayName: 'Rohan Kulkarni (Super Admin)',
         accountStatus: 'active',
         preferredLanguage: 'en',
@@ -808,16 +808,16 @@ export function createSeededStore(): AppStore {
   };
 }
 
-const globalForStore = globalThis as unknown as { __localTrustStore?: AppStore };
+const globalForStore = globalThis as unknown as { __nexDoStore?: AppStore };
 
 export function getStore(): AppStore {
-  if (!globalForStore.__localTrustStore) {
-    globalForStore.__localTrustStore = createSeededStore();
+  if (!globalForStore.__nexDoStore) {
+    globalForStore.__nexDoStore = createSeededStore();
   }
-  return globalForStore.__localTrustStore;
+  return globalForStore.__nexDoStore;
 }
 
 export function resetStoreForTests(): AppStore {
-  globalForStore.__localTrustStore = createSeededStore();
-  return globalForStore.__localTrustStore;
+  globalForStore.__nexDoStore = createSeededStore();
+  return globalForStore.__nexDoStore;
 }

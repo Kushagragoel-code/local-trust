@@ -56,7 +56,7 @@ import {
 
 // ---------- config.ts ----------
 const THEME = {
-  // Matches NexDo / LocalTrust warm editorial glassmorphism palette
+  // Matches NexDo warm editorial glassmorphism palette
   page: '#E8E2D8',
   panel: '#F2EEE7',
   card: '#FAF7F2',

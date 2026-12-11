@@ -375,15 +375,15 @@ describe('Blueprint Page 26 Acceptance Criteria', () => {
     }
 
     const badStaff = verifyStaffLogin({
-      email: 'admin@localtrust.in',
-      password: 'LocalTrust#2026',
+      email: 'admin@nexdo.in',
+      password: 'NexDo#2026',
       totpCode: '000000',
     });
     expect(badStaff.ok).toBe(false);
 
     const goodStaff = verifyStaffLogin({
-      email: 'admin@localtrust.in',
-      password: 'LocalTrust#2026',
+      email: 'admin@nexdo.in',
+      password: 'NexDo#2026',
       totpCode: '123456',
     });
     expect(goodStaff.ok).toBe(true);

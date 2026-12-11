@@ -168,18 +168,18 @@ async function run() {
   const pro1Id = await ensureAuthUser({ phone: '+919845011111', metadata: { display_name: 'Rajesh Kumar' } });
   const pro2Id = await ensureAuthUser({ phone: '+919845022222', metadata: { display_name: 'Suresh Nair' } });
   const adminId = await ensureAuthUser({
-    email: 'admin@localtrust.in',
-    password: 'LocalTrust#2026',
+    email: 'admin@nexdo.in',
+    password: 'NexDo#2026',
     metadata: { display_name: 'Rohan Kulkarni (Super Admin)' },
   });
   const verifierId = await ensureAuthUser({
-    email: 'verifier@localtrust.in',
-    password: 'LocalTrust#2026',
+    email: 'verifier@nexdo.in',
+    password: 'NexDo#2026',
     metadata: { display_name: 'Meera Iyer (Verifier)' },
   });
   const supportId = await ensureAuthUser({
-    email: 'support@localtrust.in',
-    password: 'LocalTrust#2026',
+    email: 'support@nexdo.in',
+    password: 'NexDo#2026',
     metadata: { display_name: 'Arjun Das (Support)' },
   });
 
@@ -187,9 +187,9 @@ async function run() {
     { id: custId, phone_e164: '+919845000001', account_status: 'active', preferred_language: 'hi' },
     { id: pro1Id, phone_e164: '+919845011111', account_status: 'active', preferred_language: 'hi' },
     { id: pro2Id, phone_e164: '+919845022222', account_status: 'active', preferred_language: 'en' },
-    { id: adminId, email: 'admin@localtrust.in', account_status: 'active', preferred_language: 'en' },
-    { id: verifierId, email: 'verifier@localtrust.in', account_status: 'active', preferred_language: 'en' },
-    { id: supportId, email: 'support@localtrust.in', account_status: 'active', preferred_language: 'en' },
+    { id: adminId, email: 'admin@nexdo.in', account_status: 'active', preferred_language: 'en' },
+    { id: verifierId, email: 'verifier@nexdo.in', account_status: 'active', preferred_language: 'en' },
+    { id: supportId, email: 'support@nexdo.in', account_status: 'active', preferred_language: 'en' },
   ]);
 
   await supabase.from('user_roles').upsert(

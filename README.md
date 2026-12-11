@@ -1,4 +1,4 @@
-# LocalTrust Services
+# NexDo
 
 A mobile-first, bilingual (**Hindi & English**) hyperlocal home-services marketplace MVP connecting households with **Aadhaar-verified** local electricians and plumbers within a 3–5 km launch cluster.
 
@@ -94,7 +94,7 @@ Go to `/login` and choose a tab:
 | :--- | :--- |
 | **Customer** | Phone `9845000001` (dev OTP is shown on screen after requesting) |
 | **Professional** | Phone `9845011111` (dev OTP is shown on screen after requesting) |
-| **Admin** | Email `admin@localtrust.in` (or `verifier@localtrust.in` / `support@localtrust.in`), Password `LocalTrust#2026`, TOTP `123456` |
+| **Admin** | Email `admin@nexdo.in` (or `verifier@nexdo.in` / `support@nexdo.in`), Password `NexDo#2026`, TOTP `123456` |
 
 ---
 
