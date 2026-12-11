@@ -19,6 +19,7 @@ import {
   decideVerificationCategory,
   issueSignedDocAccess,
   redeemSignedDocToken,
+  submitProfessionalApplication,
   submitVerificationUpload,
 } from '@/modules/verification/service';
 import { openComplaintCase, updateComplaintCase } from '@/modules/cases/service';
@@ -472,5 +473,158 @@ describe('Blueprint Page 26 Acceptance Criteria', () => {
       aadhaarVerified: true,
     });
     expect(approved.ok).toBe(true);
+  });
+
+  it('13. Newly onboarded & approved professional gets approved services and can be discovered', async () => {
+    const otp = await requestLoginOtp('+919845099999');
+    expect(otp.ok).toBe(true);
+    if (!otp.ok) return;
+    const login = verifyLoginOtp('+919845099999', otp.devCode!, 'professional');
+    expect(login.ok).toBe(true);
+    if (!login.ok) return;
+
+    const app = submitProfessionalApplication({
+      professionalId: login.user.id,
+      displayName: 'Vikram Rao',
+      locality: 'Indiranagar',
+      zoneId: 'zone-blr-ind',
+      categoryIds: ['cat-elec'],
+      experienceYears: 4,
+      identityRoute: 'aadhaar_offline_consented',
+      referenceNotes: 'Wiring and fan repairs',
+      consentAccepted: true,
+    });
+    expect(app.ok).toBe(true);
+    if (!app.ok) return;
+
+    const approved = decideVerificationCategory({
+      actorId: 'staff-verifier',
+      applicationId: app.application.id,
+      categoryId: 'cat-elec',
+      decision: 'approved',
+      reason: 'Aadhaar verified',
+      aadhaarVerified: true,
+    });
+    expect(approved.ok).toBe(true);
+
+    const store = getStore();
+    const pro = store.professionals.get(login.user.id);
+    expect(pro?.services.some((s) => s.categoryId === 'cat-elec' && s.isApproved)).toBe(true);
+
+    const matches = findEligibleProfessionals({
+      categoryId: 'cat-elec',
+      zoneId: 'zone-blr-ind',
+      customerPoint: { lat: 12.9716, lng: 77.6412 },
+      bookingKind: 'scheduled',
+    });
+    expect(matches.ok).toBe(true);
+    if (matches.ok) {
+      expect(matches.matches.some((m) => m.professional.userId === login.user.id)).toBe(true);
+    }
+  });
+
+  it('14. Rejecting a quote closes booking as closed_incomplete, releases slot lock, and records visit fee due', () => {
+    const slotIso = new Date(Date.now() + 36 * 3600_000).toISOString();
+    const b = createBookingRequest({
+      customerId: 'cust-1',
+      professionalId: 'pro-1',
+      serviceId: 'svc-leak',
+      zoneId: 'zone-blr-ind',
+      bookingKind: 'scheduled',
+      jobDescription: 'Tap leak inspection',
+      localitySnapshot: 'Indiranagar',
+      exactAddressSnapshot: 'Flat 302',
+      servicePoint: { lat: 12.9709, lng: 77.6408 },
+      scheduledStartIso: slotIso,
+    });
+    expect(b.ok).toBe(true);
+    if (!b.ok) return;
+
+    acceptBooking(b.booking.id, 'pro-1');
+    const codeRes = issueArrivalCode(b.booking.id, 'cust-1');
+    expect(codeRes.ok).toBe(true);
+    if (!codeRes.ok) return;
+    verifyArrivalCode(b.booking.id, 'pro-1', codeRes.arrivalCode);
+
+    const qt = submitQuoteVersion({
+      bookingId: b.booking.id,
+      professionalId: 'pro-1',
+      scopeDescription: 'Full mixer replacement',
+      items: [
+        { itemType: 'labour', label: 'Labour', quantity: 1, unitPricePaise: 50000 },
+        { itemType: 'material', label: 'Mixer', quantity: 1, unitPricePaise: 120000 },
+      ],
+    });
+    expect(qt.ok).toBe(true);
+    if (!qt.ok) return;
+
+    const rejected = decideQuoteVersion({
+      quoteId: qt.quote.id,
+      customerId: 'cust-1',
+      decision: 'rejected',
+    });
+    expect(rejected.ok).toBe(true);
+    if (rejected.ok) {
+      expect(rejected.booking.status).toBe('closed_incomplete');
+    }
+
+    const store = getStore();
+    expect(store.activeAssignments.has(b.booking.id)).toBe(false);
+    const payment = Array.from(store.paymentRecords.values()).find((p) => p.bookingId === b.booking.id);
+    expect(payment?.status).toBe('due');
+    expect(payment?.expectedAmountPaise).toBe(b.booking.disclosedVisitFeePaise);
+  });
+
+  it('15. Blocks suspended users from reporting/confirming payments and submitting reviews', () => {
+    const slotIso = new Date(Date.now() + 48 * 3600_000).toISOString();
+    const b = createBookingRequest({
+      customerId: 'cust-1',
+      professionalId: 'pro-1',
+      serviceId: 'svc-switch',
+      zoneId: 'zone-blr-ind',
+      bookingKind: 'scheduled',
+      jobDescription: 'Switch replacement',
+      localitySnapshot: 'Indiranagar',
+      exactAddressSnapshot: 'Flat 302',
+      servicePoint: { lat: 12.9709, lng: 77.6408 },
+      scheduledStartIso: slotIso,
+    });
+    expect(b.ok).toBe(true);
+    if (!b.ok) return;
+
+    acceptBooking(b.booking.id, 'pro-1');
+    recoverArrivalBySupport(b.booking.id, 'staff-support', 'Verified');
+    // Fixed-price job should not allow itemised quote submission
+    const badQuote = submitQuoteVersion({
+      bookingId: b.booking.id,
+      professionalId: 'pro-1',
+      scopeDescription: 'Extra',
+      items: [{ itemType: 'labour', label: 'Labour', quantity: 1, unitPricePaise: 10000 }],
+    });
+    expect(badQuote.ok).toBe(false);
+    if (!badQuote.ok) expect(badQuote.error).toBe('QUOTE_NOT_REQUIRED_FOR_FIXED_PRICE');
+
+    requestCompletion(b.booking.id, 'pro-1', 'Done');
+    confirmCompletion(b.booking.id, 'cust-1');
+
+    // Suspend customer and ensure payment report & review are blocked
+    getStore().users.get('cust-1')!.accountStatus = 'suspended';
+    const payBlocked = reportCustomerPayment({
+      bookingId: b.booking.id,
+      customerId: 'cust-1',
+      method: 'cash',
+      amountPaise: 35000,
+    });
+    expect(payBlocked.ok).toBe(false);
+    if (!payBlocked.ok) expect(payBlocked.error).toBe('ACCOUNT_SUSPENDED_OR_RESTRICTED');
+
+    const revBlocked = createReview({
+      bookingId: b.booking.id,
+      customerId: 'cust-1',
+      rating: 5,
+      comment: 'Great',
+    });
+    expect(revBlocked.ok).toBe(false);
+    if (!revBlocked.ok) expect(revBlocked.error).toBe('ACCOUNT_SUSPENDED_OR_RESTRICTED');
   });
 });

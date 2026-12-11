@@ -135,11 +135,34 @@ export function decideVerificationCategory(params: {
     app.status = 'approved';
     app.assessorNotes = params.reason;
     pro.profileStatus = 'approved';
-    pro.services.forEach((s) => {
-      if (s.categoryId === params.categoryId) {
-        s.isApproved = true;
+    const hasCategoryServices = pro.services.some((s) => s.categoryId === params.categoryId);
+    if (!hasCategoryServices) {
+      for (const svc of store.services.values()) {
+        if (svc.isActive && svc.categoryId === params.categoryId) {
+          pro.services.push({
+            id: `ps-${pro.userId}-${svc.id}`,
+            professionalId: pro.userId,
+            categoryId: svc.categoryId,
+            serviceId: svc.id,
+            priceMode: svc.priceMode,
+            visitFeePaise: 14900,
+            fixedPricePaise: svc.priceMode === 'fixed' ? 39900 : null,
+            visitFeeCredited: true,
+            durationMin: svc.defaultDurationMin,
+            taskScope: svc.nameEn,
+            materialExclusions: 'Spare parts billed separately',
+            cancellationRule: 'Free cancel 2h prior',
+            isApproved: true,
+          });
+        }
       }
-    });
+    } else {
+      pro.services.forEach((s) => {
+        if (s.categoryId === params.categoryId) {
+          s.isApproved = true;
+        }
+      });
+    }
     pro.checks.push({
       id: randomUUID(),
       checkType: 'identity_age',
@@ -216,6 +239,24 @@ export function submitProfessionalApplication(params: {
   store.verificationApplications.set(appId, app);
 
   if (!store.professionals.has(params.professionalId)) {
+    const seededServices = Array.from(store.services.values())
+      .filter((svc) => svc.isActive && params.categoryIds.includes(svc.categoryId))
+      .map((svc) => ({
+        id: `ps-${params.professionalId}-${svc.id}`,
+        professionalId: params.professionalId,
+        categoryId: svc.categoryId,
+        serviceId: svc.id,
+        priceMode: svc.priceMode,
+        visitFeePaise: 14900,
+        fixedPricePaise: svc.priceMode === 'fixed' ? 39900 : null,
+        visitFeeCredited: true,
+        durationMin: svc.defaultDurationMin,
+        taskScope: svc.nameEn,
+        materialExclusions: 'Spare parts billed separately',
+        cancellationRule: 'Free cancel 2h prior',
+        isApproved: false,
+      }));
+
     store.professionals.set(params.professionalId, {
       userId: params.professionalId,
       displayName: params.displayName,
@@ -234,7 +275,7 @@ export function submitProfessionalApplication(params: {
       ratingAvg: 0,
       ratingCount: 0,
       checks: app.checks,
-      services: [],
+      services: seededServices,
     });
   } else {
     const pro = store.professionals.get(params.professionalId)!;

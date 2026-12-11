@@ -4,6 +4,7 @@ import type { BookingKind, LatLng, ProfessionalProfile, ProfessionalService } fr
 
 export interface EligibleProfessionalMatch {
   professional: ProfessionalProfile;
+  phoneE164: string | null;
   serviceOffering: ProfessionalService;
   distanceM: number;
   estimatedTravelMin: number;
@@ -67,6 +68,7 @@ export function findEligibleProfessionals(params: {
 
       results.push({
         professional: pro,
+        phoneE164: user.phoneE164,
         serviceOffering: offering,
         distanceM,
         estimatedTravelMin,

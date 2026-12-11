@@ -5,6 +5,7 @@ import { openComplaintCase, updateComplaintCase } from '@/modules/cases/service'
 import { decideVerificationCategory, issueSignedDocAccess, submitProfessionalApplication } from '@/modules/verification/service';
 import { getStore } from '@/lib/store';
 import { recordAuditLog, requireStaffRole } from '@/modules/auth/service';
+import { syncAuditLogToSupabase, syncCaseToSupabase } from '@/lib/supabase/sync';
 
 const OpenCaseSchema = z.object({
   intent: z.literal('open_case'),
@@ -70,6 +71,7 @@ export async function POST(req: Request) {
     const parsed = OpenCaseSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT' }, { status: 400 });
     const res = openComplaintCase({ ...parsed.data, actorId: user.id });
+    if (res.ok) await syncCaseToSupabase(res.complaint);
     return NextResponse.json(res, { status: res.ok ? 201 : 400 });
   }
 
@@ -77,6 +79,7 @@ export async function POST(req: Request) {
     const parsed = UpdateCaseSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT' }, { status: 400 });
     const res = updateComplaintCase({ ...parsed.data, staffId: user.id });
+    if (res.ok) await syncCaseToSupabase(res.complaint);
     return NextResponse.json(res, { status: res.ok ? 200 : 403 });
   }
 
@@ -122,7 +125,7 @@ export async function POST(req: Request) {
       pro.profileStatus = 'suspended';
       pro.isOnline = false;
     }
-    recordAuditLog({
+    const log = recordAuditLog({
       actorId: staff.user.id,
       actorRole: staff.activeRole,
       action: `user.status_${parsed.data.accountStatus}`,
@@ -130,6 +133,7 @@ export async function POST(req: Request) {
       subjectId: target.id,
       reason: parsed.data.reason,
     });
+    await syncAuditLogToSupabase(log);
     return NextResponse.json({ ok: true, user: target });
   }
 

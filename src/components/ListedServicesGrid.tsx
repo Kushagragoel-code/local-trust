@@ -39,7 +39,10 @@ export function ListedServicesGrid({
       <div className="relative max-w-md">
         <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
         <input
+          id="service-search"
+          name="serviceSearch"
           type="search"
+          aria-label={t(lang, 'searchPlaceholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t(lang, 'searchPlaceholder')}

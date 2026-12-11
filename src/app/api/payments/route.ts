@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/lib/session';
 import { confirmWorkerPaymentReceipt, reportCustomerPayment } from '@/modules/payments/service';
 import { createReview } from '@/modules/reviews/service';
+import { syncPaymentToSupabase, syncReviewToSupabase } from '@/lib/supabase/sync';
 
 const ReportPaymentSchema = z.object({
   intent: z.literal('report'),
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
       amountPaise: parsed.data.amountPaise,
       transactionRef: parsed.data.transactionRef,
     });
+    if (res.ok) await syncPaymentToSupabase(res.payment);
     return NextResponse.json(res, { status: res.ok ? 200 : 400 });
   }
 
@@ -54,6 +56,7 @@ export async function POST(req: Request) {
       received: parsed.data.received,
       confirmedAmountPaise: parsed.data.confirmedAmountPaise,
     });
+    if (res.ok) await syncPaymentToSupabase(res.payment);
     return NextResponse.json(res, { status: res.ok ? 200 : 400 });
   }
 
@@ -66,6 +69,7 @@ export async function POST(req: Request) {
       rating: parsed.data.rating,
       comment: parsed.data.comment,
     });
+    if (res.ok) await syncReviewToSupabase(res.review);
     return NextResponse.json(res, { status: res.ok ? 201 : 400 });
   }
 

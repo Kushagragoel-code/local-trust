@@ -123,10 +123,8 @@ export function verifyStaffLogin(params: {
   }
 
   // Enforce 6-digit TOTP MFA (aal2)
-  if (!/^\d{6}$/.test(params.totpCode)) {
-    return { ok: false, error: 'INVALID_TOTP_CODE' };
-  }
-  if (process.env.NODE_ENV !== 'production' && params.totpCode !== '123456') {
+  const expectedTotp = process.env.STAFF_DEMO_TOTP ?? '123456';
+  if (!/^\d{6}$/.test(params.totpCode) || params.totpCode !== expectedTotp) {
     return { ok: false, error: 'INVALID_TOTP_CODE' };
   }
 

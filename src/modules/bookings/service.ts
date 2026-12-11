@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { getStore, hashCode } from '@/lib/store';
+import { haversineDistanceM } from '@/lib/geo';
 import { requireActiveUser, requireStaffRole, recordAuditLog } from '@/modules/auth/service';
 import type { AppRole, Booking, BookingKind, BookingStatus, LatLng } from '@/modules/types';
 
@@ -72,6 +73,16 @@ export function createBookingRequest(params: {
     return { ok: false as const, error: 'PROFESSIONAL_NOT_ELIGIBLE' };
   }
 
+  const zone = store.zones.get(params.zoneId);
+  if (!zone || !zone.isActive) {
+    return { ok: false as const, error: 'ZONE_NOT_ACTIVE' };
+  }
+
+  const distanceM = haversineDistanceM(pro.basePoint, params.servicePoint);
+  if (distanceM > pro.chosenRadiusM) {
+    return { ok: false as const, error: 'OUTSIDE_SERVICE_RADIUS' };
+  }
+
   const offering = pro.services.find((s) => s.serviceId === params.serviceId && s.isApproved);
   if (!offering) {
     return { ok: false as const, error: 'SERVICE_NOT_APPROVED' };
@@ -79,6 +90,12 @@ export function createBookingRequest(params: {
 
   const nowMs = params.nowMs ?? Date.now();
   const startMs = new Date(params.scheduledStartIso).getTime();
+  if (!Number.isFinite(startMs)) {
+    return { ok: false as const, error: 'INVALID_SCHEDULE_TIME' };
+  }
+  if (params.bookingKind === 'scheduled' && startMs < nowMs - 5 * 60_000) {
+    return { ok: false as const, error: 'SCHEDULE_IN_PAST' };
+  }
   const endMs = startMs + offering.durationMin * 60_000;
   // Same-day: 3-minute response window; scheduled: 30 minutes
   const expiryWindowMs = params.bookingKind === 'same_day' ? 3 * 60_000 : 30 * 60_000;
@@ -225,10 +242,16 @@ export function declineOrCancelBooking(params: {
     if (prev !== 'requested') return { ok: false as const, error: 'INVALID_STATE' };
     booking.status = 'rejected';
   } else {
-    if (booking.customerId !== params.actorId && !auth.user.roles.includes('support')) {
+    const isStaffCancel =
+      auth.user.aal === 'aal2' &&
+      auth.user.roles.some((r) => r === 'support' || r === 'super_admin');
+    if (booking.customerId !== params.actorId && !isStaffCancel) {
       return { ok: false as const, error: 'FORBIDDEN' };
     }
-    if (['completed', 'cancelled', 'closed_incomplete'].includes(prev)) {
+    if (['completed', 'cancelled', 'closed_incomplete', 'rejected', 'expired'].includes(prev)) {
+      return { ok: false as const, error: 'INVALID_STATE' };
+    }
+    if (booking.customerId === params.actorId && !isStaffCancel && !['requested', 'accepted', 'on_the_way'].includes(prev)) {
       return { ok: false as const, error: 'INVALID_STATE' };
     }
     booking.status = 'cancelled';
@@ -291,13 +314,16 @@ export function verifyArrivalCode(bookingId: string, professionalId: string, cod
   const booking = store.bookings.get(bookingId);
   if (!booking) return { ok: false as const, error: 'BOOKING_NOT_FOUND' };
   if (booking.professionalId !== professionalId) return { ok: false as const, error: 'FORBIDDEN' };
-  if (['cancelled', 'rejected', 'expired', 'completed'].includes(booking.status)) {
+  if (['cancelled', 'rejected', 'expired', 'completed', 'closed_incomplete'].includes(booking.status)) {
     return { ok: false as const, error: 'CANCELLED_OR_CLOSED_JOB_CANNOT_START' };
   }
 
   const challenge = store.bookingOtpChallenges.get(bookingId);
   if (!challenge) return { ok: false as const, error: 'ARRIVAL_CODE_NOT_ISSUED' };
   if (challenge.consumedAt) return { ok: false as const, error: 'ARRIVAL_CODE_ALREADY_USED' };
+  if (!['accepted', 'on_the_way'].includes(booking.status)) {
+    return { ok: false as const, error: 'INVALID_STATE_FOR_ARRIVAL' };
+  }
   if (nowMs > new Date(challenge.expiresAt).getTime()) return { ok: false as const, error: 'ARRIVAL_CODE_EXPIRED' };
   if (challenge.attempts >= challenge.maxAttempts) return { ok: false as const, error: 'ARRIVAL_CODE_RATE_LIMITED' };
 

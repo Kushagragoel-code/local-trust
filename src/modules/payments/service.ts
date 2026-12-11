@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { getStore } from '@/lib/store';
+import { requireActiveUser } from '@/modules/auth/service';
 
 export function reportCustomerPayment(params: {
   bookingId: string;
@@ -8,6 +9,8 @@ export function reportCustomerPayment(params: {
   amountPaise: number;
   transactionRef?: string;
 }) {
+  const auth = requireActiveUser(params.customerId);
+  if (!auth.ok) return auth;
   const store = getStore();
   const booking = store.bookings.get(params.bookingId);
   if (!booking) return { ok: false as const, error: 'BOOKING_NOT_FOUND' };
@@ -51,6 +54,8 @@ export function confirmWorkerPaymentReceipt(params: {
   received: boolean;
   confirmedAmountPaise?: number;
 }) {
+  const auth = requireActiveUser(params.professionalId);
+  if (!auth.ok) return auth;
   const store = getStore();
   const booking = store.bookings.get(params.bookingId);
   if (!booking) return { ok: false as const, error: 'BOOKING_NOT_FOUND' };

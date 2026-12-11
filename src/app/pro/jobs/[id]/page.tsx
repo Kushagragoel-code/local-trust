@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getStore } from '@/lib/store';
 import { getCurrentLanguage, getCurrentUser } from '@/lib/session';
-import { formatInrFromPaise, formatIstDateTime, t } from '@/lib/i18n';
+import { formatBookingStatus, formatInrFromPaise, formatIstDateTime, t } from '@/lib/i18n';
 import { StatusBadge } from '@/components/AppShell';
 import { ProJobActions } from '@/components/ProActions';
 import { RequireAuthCard } from '@/components/RequireAuthCard';
@@ -25,6 +25,7 @@ export default async function ProJobDetailPage({ params }: { params: Promise<{ i
   }
 
   const svc = store.services.get(booking.serviceId);
+  const customerUser = store.users.get(booking.customerId);
   const payment = Array.from(store.paymentRecords.values()).find((p) => p.bookingId === booking.id);
   const addressDisplay =
     booking.status === 'requested'
@@ -36,7 +37,7 @@ export default async function ProJobDetailPage({ params }: { params: Promise<{ i
       <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold">{(lang === 'hi' ? svc?.nameHi : svc?.nameEn) ?? booking.serviceId}</h1>
-          <StatusBadge label={booking.status.replaceAll('_', ' ')} tone="warn" />
+          <StatusBadge label={formatBookingStatus(lang, booking.status)} tone={booking.status === 'completed' ? 'success' : 'warn'} />
         </div>
         <p className="text-slate-700">{booking.jobDescription}</p>
         <div className="grid gap-2 sm:grid-cols-2 text-sm text-slate-600 pt-3 border-t border-slate-100">
@@ -59,7 +60,12 @@ export default async function ProJobDetailPage({ params }: { params: Promise<{ i
         )}
       </div>
 
-      <ProJobActions booking={booking} payment={payment} lang={lang} />
+      <ProJobActions
+        booking={booking}
+        customerPhone={customerUser?.phoneE164 ?? undefined}
+        payment={payment}
+        lang={lang}
+      />
     </div>
   );
 }

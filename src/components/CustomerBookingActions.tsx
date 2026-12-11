@@ -4,20 +4,24 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessageSquare, Phone } from 'lucide-react';
 import type { Booking, Language, PaymentRecord, Quote } from '@/modules/types';
-import { formatInrFromPaise, t } from '@/lib/i18n';
+import { formatErrorMessage, formatInrFromPaise, t } from '@/lib/i18n';
 import { ChatDrawer } from '@/components/ChatDrawer';
 
 export function CustomerBookingActions({
   booking,
   proName,
+  proPhone,
   latestQuote,
+  approvedQuote,
   payment,
   hasReview,
   lang,
 }: {
   booking: Booking;
   proName: string;
+  proPhone?: string;
   latestQuote?: Quote;
+  approvedQuote?: Quote;
   payment?: PaymentRecord;
   hasReview: boolean;
   lang: Language;
@@ -30,88 +34,145 @@ export function CustomerBookingActions({
   const [comment, setComment] = useState('');
   const [caseSummary, setCaseSummary] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
 
   async function callBookingAction(action: string, extra: Record<string, unknown> = {}) {
+    if (busy) return;
+    setBusy(true);
     setFeedback(null);
-    const res = await fetch('/api/bookings?intent=action', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bookingId: booking.id, action, ...extra }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      setFeedback(data.error ?? 'Action failed');
-      return;
+    try {
+      const res = await fetch('/api/bookings?intent=action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookingId: booking.id, action, ...extra }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setFeedback(formatErrorMessage(lang, data?.error));
+        return;
+      }
+      if (data.arrivalCode) setArrivalCode(data.arrivalCode);
+      router.refresh();
+    } catch {
+      setFeedback(formatErrorMessage(lang, 'NETWORK_ERROR'));
+    } finally {
+      setBusy(false);
     }
-    if (data.arrivalCode) setArrivalCode(data.arrivalCode);
-    router.refresh();
   }
 
   async function decideQuote(decision: 'approved' | 'rejected') {
-    if (!latestQuote) return;
+    if (!latestQuote || busy) return;
+    setBusy(true);
     setFeedback(null);
-    const res = await fetch('/api/quotes?intent=decide', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ quoteId: latestQuote.id, decision }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      setFeedback(data.error ?? 'Quote decision failed');
-      return;
+    try {
+      const res = await fetch('/api/quotes?intent=decide', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quoteId: latestQuote.id, decision }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setFeedback(formatErrorMessage(lang, data?.error));
+        return;
+      }
+      router.refresh();
+    } catch {
+      setFeedback(formatErrorMessage(lang, 'NETWORK_ERROR'));
+    } finally {
+      setBusy(false);
     }
-    router.refresh();
   }
 
   async function submitPayment() {
-    const amountPaise = latestQuote?.totalPaise ?? booking.disclosedFixedPricePaise ?? booking.disclosedVisitFeePaise;
-    const res = await fetch('/api/payments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        intent: 'report',
-        bookingId: booking.id,
-        method: payMethod,
-        amountPaise,
-        transactionRef: payRef || undefined,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) setFeedback(data.error ?? 'Payment report failed');
-    else router.refresh();
+    if (busy) return;
+    setBusy(true);
+    setFeedback(null);
+    const amountPaise =
+      payment?.expectedAmountPaise ??
+      approvedQuote?.totalPaise ??
+      booking.disclosedFixedPricePaise ??
+      booking.disclosedVisitFeePaise;
+    try {
+      const res = await fetch('/api/payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          intent: 'report',
+          bookingId: booking.id,
+          method: payMethod,
+          amountPaise,
+          transactionRef: payRef || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) setFeedback(formatErrorMessage(lang, data?.error));
+      else router.refresh();
+    } catch {
+      setFeedback(formatErrorMessage(lang, 'NETWORK_ERROR'));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitReview() {
-    const res = await fetch('/api/payments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ intent: 'review', bookingId: booking.id, rating, comment }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) setFeedback(data.error ?? 'Review failed');
-    else router.refresh();
+    if (busy) return;
+    if (comment.trim().length < 3) {
+      setFeedback(
+        lang === 'hi'
+          ? 'कृपया समीक्षा में कम से कम 3 अक्षर लिखें।'
+          : 'Please write at least 3 characters in your review.'
+      );
+      return;
+    }
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ intent: 'review', bookingId: booking.id, rating, comment: comment.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) setFeedback(formatErrorMessage(lang, data?.error));
+      else router.refresh();
+    } catch {
+      setFeedback(formatErrorMessage(lang, 'NETWORK_ERROR'));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function openHelpCase() {
-    const res = await fetch('/api/admin', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        intent: 'open_case',
-        bookingId: booking.id,
-        category: 'quality_rework',
-        summary: caseSummary || 'Customer requested support review',
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) setFeedback(data.error ?? 'Could not open case');
-    else
-      setFeedback(
-        lang === 'hi'
-          ? `केस ${data.complaint.id} दर्ज हो गया। 48 घंटे में सहायता मिलेगी।`
-          : `Case ${data.complaint.id} opened. Support responds within 48 hours.`
-      );
+    if (busy) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          intent: 'open_case',
+          bookingId: booking.id,
+          category: 'quality_rework',
+          summary: caseSummary.trim() || 'Customer requested support review',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) setFeedback(formatErrorMessage(lang, data?.error));
+      else {
+        setCaseSummary('');
+        setFeedback(
+          lang === 'hi'
+            ? `केस ${data.complaint.id} दर्ज हो गया। 48 घंटे में सहायता मिलेगी।`
+            : `Case ${data.complaint.id} opened. Support responds within 48 hours.`
+        );
+      }
+    } catch {
+      setFeedback(formatErrorMessage(lang, 'NETWORK_ERROR'));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -133,7 +194,7 @@ export function CustomerBookingActions({
           {t(lang, 'chatPro')}
         </button>
         <a
-          href="tel:+919845011111"
+          href={`tel:${proPhone ?? '+919845011111'}`}
           className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 min-h-[44px]"
         >
           <Phone className="w-4 h-4 text-teal-700" aria-hidden="true" />
@@ -222,16 +283,33 @@ export function CustomerBookingActions({
         </div>
       )}
 
-      {booking.status === 'completed' && (!payment || payment.status === 'due') && (
+      {payment?.status === 'disputed' && (
+        <div role="alert" className="rounded-2xl border border-rose-300 bg-rose-50 p-5 space-y-2">
+          <h3 className="font-bold text-rose-900">
+            {lang === 'hi' ? 'भुगतान विवादित है' : 'Payment Disputed'}
+          </h3>
+          <p className="text-sm text-rose-800">
+            {lang === 'hi'
+              ? 'कारीगर ने भुगतान प्राप्ति में अंतर बताया है। सहायता के लिए नीचे समस्या दर्ज करें या दोबारा विवरण भेजें।'
+              : 'The professional flagged a payment disagreement. You can open a support case below or contact them directly.'}
+          </p>
+        </div>
+      )}
+
+      {((booking.status === 'completed' && (!payment || payment.status === 'due')) ||
+        (booking.status === 'closed_incomplete' && payment?.status === 'due')) && (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
           <h3 className="font-bold">{t(lang, 'recordPayment')}</h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             {lang === 'hi'
               ? 'कारीगर को सीधे भुगतान करें। इस साइट पर कभी भी UPI पिन या OTP न डालें।'
               : 'Pay the worker directly. Never enter a UPI PIN or banking OTP on this site.'}
           </p>
           <div className="flex flex-wrap gap-3">
             <select
+              id="customer-pay-method"
+              name="payMethod"
+              aria-label={lang === 'hi' ? 'भुगतान का तरीका' : 'Payment method'}
               value={payMethod}
               onChange={(e) => setPayMethod(e.target.value as 'upi_direct' | 'cash')}
               className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
@@ -240,7 +318,10 @@ export function CustomerBookingActions({
               <option value="cash">{lang === 'hi' ? 'नकद (Cash)' : 'Cash'}</option>
             </select>
             <input
+              id="customer-pay-ref"
+              name="payRef"
               type="text"
+              aria-label={lang === 'hi' ? 'UPI रेफरेंस / UTR' : 'Optional UPI UTR or reference'}
               placeholder={lang === 'hi' ? 'UPI रेफरेंस / UTR (वैकल्पिक)' : 'Optional UPI UTR / ref'}
               value={payRef}
               onChange={(e) => setPayRef(e.target.value)}
@@ -248,8 +329,9 @@ export function CustomerBookingActions({
             />
             <button
               type="button"
+              disabled={busy}
               onClick={submitPayment}
-              className="rounded-xl bg-teal-700 text-white font-semibold px-4 py-2.5 text-sm hover:bg-teal-800"
+              className="rounded-xl bg-teal-700 text-white font-semibold px-4 py-2.5 text-sm hover:bg-teal-800 disabled:opacity-50"
             >
               {t(lang, 'recordPayment')}
             </button>
@@ -262,6 +344,9 @@ export function CustomerBookingActions({
           <h3 className="font-bold">{lang === 'hi' ? 'पूरे काम की समीक्षा दें' : 'Rate completed job'}</h3>
           <div className="flex flex-wrap gap-3">
             <select
+              id="customer-review-rating"
+              name="rating"
+              aria-label={lang === 'hi' ? 'रेटिंग' : 'Rating'}
               value={rating}
               onChange={(e) => setRating(Number(e.target.value))}
               className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
@@ -271,7 +356,10 @@ export function CustomerBookingActions({
               ))}
             </select>
             <input
+              id="customer-review-comment"
+              name="comment"
               type="text"
+              aria-label={lang === 'hi' ? 'समीक्षा टिप्पणी' : 'Review comment'}
               placeholder={lang === 'hi' ? 'समय की पाबंदी और काम के बारे में लिखें...' : 'Share feedback on punctuality & work...'}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
@@ -279,8 +367,9 @@ export function CustomerBookingActions({
             />
             <button
               type="button"
+              disabled={busy}
               onClick={submitReview}
-              className="rounded-xl bg-slate-900 text-white font-semibold px-4 py-2.5 text-sm hover:bg-slate-800"
+              className="rounded-xl bg-slate-900 text-white font-semibold px-4 py-2.5 text-sm hover:bg-slate-800 disabled:opacity-50"
             >
               {t(lang, 'submitReview')}
             </button>
@@ -291,8 +380,9 @@ export function CustomerBookingActions({
       {['requested', 'accepted'].includes(booking.status) && (
         <button
           type="button"
+          disabled={busy}
           onClick={() => callBookingAction('cancel', { reason: 'Customer cancelled before work' })}
-          className="rounded-xl border border-rose-300 text-rose-800 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-rose-50"
+          className="rounded-xl border border-rose-300 text-rose-800 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-rose-50 disabled:opacity-50"
         >
           {t(lang, 'cancelBooking')}
         </button>
@@ -302,7 +392,10 @@ export function CustomerBookingActions({
         <h3 className="font-bold text-sm">{t(lang, 'getHelp')}</h3>
         <div className="flex flex-wrap gap-2">
           <input
+            id="customer-case-summary"
+            name="caseSummary"
             type="text"
+            aria-label={lang === 'hi' ? 'समस्या का विवरण' : 'Issue summary'}
             placeholder={lang === 'hi' ? 'समस्या लिखें (7-दिन कार्य सहायता)...' : 'Describe issue (7-day workmanship window)...'}
             value={caseSummary}
             onChange={(e) => setCaseSummary(e.target.value)}
@@ -310,8 +403,9 @@ export function CustomerBookingActions({
           />
           <button
             type="button"
+            disabled={busy}
             onClick={openHelpCase}
-            className="rounded-xl border border-slate-300 bg-slate-100 px-4 py-2.5 text-sm font-semibold hover:bg-slate-200"
+            className="rounded-xl border border-slate-300 bg-slate-100 px-4 py-2.5 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50"
           >
             {t(lang, 'getHelp')}
           </button>

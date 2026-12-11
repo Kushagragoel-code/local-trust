@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/session';
 import { findEligibleProfessionals } from '@/modules/matching/service';
 import { createBookingRequest, acceptBooking, declineOrCancelBooking, markOnTheWay, issueArrivalCode, verifyArrivalCode, requestCompletion, confirmCompletion, recoverArrivalBySupport } from '@/modules/bookings/service';
 import { getStore } from '@/lib/store';
+import { syncBookingToSupabase } from '@/lib/supabase/sync';
 
 const CreateBookingSchema = z.object({
   idempotencyKey: z.string().optional(),
@@ -43,16 +44,22 @@ export async function GET(req: Request) {
   const categoryId = url.searchParams.get('categoryId') ?? 'cat-elec';
   const serviceId = url.searchParams.get('serviceId') ?? undefined;
   const zoneId = url.searchParams.get('zoneId') ?? 'zone-blr-ind';
-  const bookingKind = (url.searchParams.get('bookingKind') as 'same_day' | 'scheduled') ?? 'scheduled';
+  const rawKind = url.searchParams.get('bookingKind') ?? 'scheduled';
+  if (rawKind !== 'same_day' && rawKind !== 'scheduled') {
+    return NextResponse.json({ ok: false, error: 'INVALID_BOOKING_KIND' }, { status: 400 });
+  }
   const lat = Number(url.searchParams.get('lat') ?? '12.9716');
   const lng = Number(url.searchParams.get('lng') ?? '77.6412');
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return NextResponse.json({ ok: false, error: 'INVALID_COORDINATES' }, { status: 400 });
+  }
 
   const res = findEligibleProfessionals({
     categoryId,
     serviceId,
     zoneId,
     customerPoint: { lat, lng },
-    bookingKind,
+    bookingKind: rawKind,
   });
   return NextResponse.json(res, { status: res.ok ? 200 : 400 });
 }
@@ -98,6 +105,10 @@ export async function POST(req: Request) {
         break;
     }
 
+    if (result.ok && 'booking' in result && result.booking) {
+      await syncBookingToSupabase(result.booking);
+    }
+
     return NextResponse.json(result, { status: result.ok ? 200 : 400 });
   }
 
@@ -123,6 +134,7 @@ export async function POST(req: Request) {
   if (res.ok) {
     // Also ensure zone exists
     void getStore().zones.get(d.zoneId);
+    await syncBookingToSupabase(res.booking);
   }
 
   return NextResponse.json(res, { status: res.ok ? 201 : 400 });
