@@ -2,6 +2,9 @@
 
 Status: auto-detected from project manifests (an AI session may refine this).
 
+## Project purpose
+A mobile-first, bilingual (**Hindi & English**) hyperlocal home-services marketplace MVP connecting households with **Aadhaar-verified** local electricians and plumbers within a 3–5 km launch cluster.
+
 ## Stack
 - Tags: javascript, nextjs, react, tailwind, typescript
 - Frameworks: nextjs, react

@@ -42,7 +42,7 @@ export async function getCurrentUser(): Promise<User | null> {
             (authUser.user_metadata?.display_name as string | undefined) ??
             authUser.phone ??
             authUser.email ??
-            'LocalTrust User',
+            'NexDo User',
         });
         if (provisioned) {
           store.users.set(provisioned.id, provisioned);

@@ -74,14 +74,15 @@ export function VerificationDecisionButtons({
   }
 
   return (
-    <div className="space-y-3 pt-2 border-t border-slate-100">
-      <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs">
-        <label htmlFor={`aadhaar-check-${applicationId}`} className="flex items-center gap-2 font-semibold text-slate-900">
+    <div className="space-y-3 pt-3 border-t border-[var(--lt-border)]">
+      <div className="lt-card-muted rounded-[14px] p-3.5 text-xs">
+        <label htmlFor={`aadhaar-check-${applicationId}`} className="flex items-center gap-2.5 font-medium text-[var(--lt-ink)]">
           <input
             id={`aadhaar-check-${applicationId}`}
             type="checkbox"
             checked={aadhaarVerified}
             onChange={(e) => setAadhaarVerified(e.target.checked)}
+            className="accent-[var(--lt-accent)]"
           />
           <span>
             {lang === 'hi'
@@ -92,7 +93,7 @@ export function VerificationDecisionButtons({
       </div>
 
       {msg && (
-        <div role="alert" className="text-xs text-amber-900 bg-amber-50 border border-amber-200 p-2 rounded">
+        <div role="alert" className="text-xs text-[var(--lt-warn-fg)] bg-[var(--lt-warn-bg)] border border-[var(--lt-warn-border)] px-3 py-2 rounded-[12px]">
           {msg}
         </div>
       )}
@@ -102,7 +103,7 @@ export function VerificationDecisionButtons({
             type="button"
             disabled={busy}
             onClick={inspectDoc}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
+            className="lt-btn-secondary px-4 py-2 text-xs disabled:opacity-50"
           >
             {lang === 'hi' ? 'आधार दस्तावेज़ देखें (ऑडिटेड)' : 'Inspect Aadhaar document (audited)'}
           </button>
@@ -111,7 +112,7 @@ export function VerificationDecisionButtons({
           type="button"
           disabled={!aadhaarVerified || busy}
           onClick={() => decide('approved')}
-          className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-xs font-semibold hover:bg-emerald-800 disabled:opacity-40"
+          className="rounded-full bg-[var(--lt-verified-solid)] text-[#FAF7F2] px-4 py-2 text-xs font-medium hover:opacity-95 disabled:opacity-40 transition-opacity"
         >
           {lang === 'hi' ? 'स्वीकृत करें (आधार सत्यापित)' : 'Approve (Aadhaar verified)'}
         </button>
@@ -119,7 +120,7 @@ export function VerificationDecisionButtons({
           type="button"
           disabled={busy}
           onClick={() => decide('information_required')}
-          className="rounded-lg bg-amber-600 text-white px-3 py-2 text-xs font-semibold hover:bg-amber-700 disabled:opacity-50"
+          className="rounded-full bg-[var(--lt-warn-solid)] text-[#FAF7F2] px-4 py-2 text-xs font-medium hover:opacity-95 disabled:opacity-50 transition-opacity"
         >
           {lang === 'hi' ? 'जानकारी मांगें' : 'Request info'}
         </button>
@@ -127,7 +128,7 @@ export function VerificationDecisionButtons({
           type="button"
           disabled={busy}
           onClick={() => decide('rejected')}
-          className="rounded-lg bg-rose-700 text-white px-3 py-2 text-xs font-semibold hover:bg-rose-800 disabled:opacity-50"
+          className="rounded-full bg-[var(--lt-danger-solid)] text-[#FAF7F2] px-4 py-2 text-xs font-medium hover:opacity-95 disabled:opacity-50 transition-opacity"
         >
           {lang === 'hi' ? 'अस्वीकार करें' : 'Reject'}
         </button>
@@ -181,7 +182,7 @@ export function UserSuspendButton({
         type="button"
         disabled={busy}
         onClick={toggle}
-        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
+        className="lt-btn-secondary px-4 py-1.5 text-xs disabled:opacity-50"
       >
         {currentStatus === 'active'
           ? lang === 'hi'
@@ -191,7 +192,7 @@ export function UserSuspendButton({
             ? 'पुनः सक्रिय करें'
             : 'Reactivate'}
       </button>
-      {error && <span className="text-[11px] text-rose-700">{error}</span>}
+      {error && <span className="text-[11px] text-[var(--lt-danger-fg)]">{error}</span>}
     </div>
   );
 }
@@ -233,11 +234,11 @@ export function CaseResolveButton({ caseId, lang = 'en' }: { caseId: string; lan
         type="button"
         disabled={busy}
         onClick={resolve}
-        className="rounded-lg bg-teal-700 text-white px-3 py-1.5 text-xs font-semibold hover:bg-teal-800 disabled:opacity-50"
+        className="lt-btn-primary px-4 py-1.5 text-xs disabled:opacity-50"
       >
         {lang === 'hi' ? 'सुलझाया हुआ चिह्नित करें' : 'Mark resolved'}
       </button>
-      {error && <span className="text-[11px] text-rose-700">{error}</span>}
+      {error && <span className="text-[11px] text-[var(--lt-danger-fg)]">{error}</span>}
     </div>
   );
 }

@@ -178,7 +178,7 @@ export function CustomerBookingActions({
   return (
     <div className="space-y-4">
       {feedback && (
-        <div role="alert" className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
+        <div role="alert" className="rounded-[18px] bg-[var(--lt-warn-bg)] border border-[var(--lt-warn-border)] p-4 text-sm text-[var(--lt-warn-fg)]">
           {feedback}
         </div>
       )}
@@ -188,39 +188,39 @@ export function CustomerBookingActions({
         <button
           type="button"
           onClick={() => setChatOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          className="lt-btn-secondary px-4 py-2.5 text-sm"
         >
-          <MessageSquare className="w-4 h-4 text-teal-700" aria-hidden="true" />
+          <MessageSquare className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
           {t(lang, 'chatPro')}
         </button>
         <a
           href={`tel:${proPhone ?? '+919845011111'}`}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 min-h-[44px]"
+          className="lt-btn-secondary px-4 py-2.5 text-sm"
         >
-          <Phone className="w-4 h-4 text-teal-700" aria-hidden="true" />
+          <Phone className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
           {t(lang, 'callPro')}
         </a>
       </div>
 
       {['accepted', 'on_the_way'].includes(booking.status) && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2">
-          <h3 className="font-bold">
+        <div className="lt-card p-6 space-y-3">
+          <h3 className="font-medium text-[var(--lt-ink)]">
             {lang === 'hi' ? 'आगमन सत्यापन कोड' : 'Arrival verification code'}
           </h3>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-[var(--lt-ink-muted)]">
             {lang === 'hi'
               ? 'कारीगर के आने और पहचान जांचने के बाद ही यह कोड साझा करें।'
               : 'Share this single-use code only after checking the arriving professional.'}
           </p>
           {arrivalCode ? (
-            <div className="text-2xl font-mono font-bold tracking-widest text-teal-800 bg-teal-50 inline-block px-4 py-2 rounded-xl">
+            <div className="text-2xl font-mono font-semibold tracking-widest text-[var(--lt-card-contrast-fg)] bg-[var(--lt-card-contrast)] border border-[var(--lt-border-strong)] inline-block px-5 py-2.5 rounded-2xl lt-tabular">
               {arrivalCode}
             </div>
           ) : (
             <button
               type="button"
               onClick={() => callBookingAction('issue_arrival_code')}
-              className="rounded-xl bg-teal-700 text-white font-semibold px-4 py-2.5 text-sm hover:bg-teal-800"
+              className="lt-btn-primary px-5 py-2.5 text-sm"
             >
               {t(lang, 'generateArrivalCode')}
             </button>
@@ -229,17 +229,17 @@ export function CustomerBookingActions({
       )}
 
       {latestQuote && latestQuote.status === 'sent' && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-amber-950">
+        <div className="rounded-[20px] border border-[var(--lt-warn-border)] bg-[var(--lt-warn-bg)] p-6 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-medium text-[var(--lt-warn-fg)]">
               {lang === 'hi'
                 ? `कोटेशन v${latestQuote.versionNumber} मंजूरी के लिए तैयार है`
                 : `Quote v${latestQuote.versionNumber} awaiting your approval`}
             </h3>
-            <span className="font-bold text-lg text-amber-950">{formatInrFromPaise(latestQuote.totalPaise)}</span>
+            <span className="font-semibold text-lg text-[var(--lt-warn-fg)] lt-tabular">{formatInrFromPaise(latestQuote.totalPaise)}</span>
           </div>
-          <p className="text-sm text-amber-900">{latestQuote.scopeDescription}</p>
-          <ul className="text-sm text-amber-900 space-y-1">
+          <p className="text-sm text-[var(--lt-warn-fg)]/90">{latestQuote.scopeDescription}</p>
+          <ul className="text-sm text-[var(--lt-warn-fg)] space-y-1 lt-tabular">
             <li>{lang === 'hi' ? 'मेहनताना' : 'Labour'}: {formatInrFromPaise(latestQuote.labourPaise)}</li>
             <li>{lang === 'hi' ? 'सामान' : 'Materials'}: {formatInrFromPaise(latestQuote.materialsPaise)}</li>
             {latestQuote.visitFeeCreditPaise > 0 && (
@@ -248,18 +248,18 @@ export function CustomerBookingActions({
               </li>
             )}
           </ul>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => decideQuote('approved')}
-              className="rounded-xl bg-teal-700 text-white font-semibold px-4 py-2.5 text-sm hover:bg-teal-800"
+              className="lt-btn-primary px-5 py-2.5 text-sm"
             >
               {lang === 'hi' ? `कोटेशन v${latestQuote.versionNumber} स्वीकार करें` : `Approve Quote v${latestQuote.versionNumber}`}
             </button>
             <button
               type="button"
               onClick={() => decideQuote('rejected')}
-              className="rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold px-4 py-2.5 text-sm hover:bg-slate-50"
+              className="lt-btn-secondary px-5 py-2.5 text-sm"
             >
               {lang === 'hi' ? 'अस्वीकार करें (केवल विज़िट शुल्क)' : 'Decline quote (only inspection fee applies)'}
             </button>
@@ -268,15 +268,15 @@ export function CustomerBookingActions({
       )}
 
       {booking.status === 'completion_pending' && (
-        <div className="rounded-2xl border border-teal-300 bg-teal-50 p-5 space-y-3">
-          <h3 className="font-bold text-teal-950">
+        <div className="rounded-[20px] border border-[var(--lt-verified-border)] bg-[var(--lt-verified-bg)] p-6 space-y-3">
+          <h3 className="font-medium text-[var(--lt-verified-fg)]">
             {lang === 'hi' ? 'कारीगर ने काम पूरा होने की सूचना दी है' : 'Professional marked work complete'}
           </h3>
-          <p className="text-sm text-teal-900">{booking.completionSummary}</p>
+          <p className="text-sm text-[var(--lt-verified-fg)]/90">{booking.completionSummary}</p>
           <button
             type="button"
             onClick={() => callBookingAction('confirm_completion')}
-            className="rounded-xl bg-teal-700 text-white font-semibold px-4 py-2.5 text-sm hover:bg-teal-800"
+            className="lt-btn-primary px-5 py-2.5 text-sm"
           >
             {t(lang, 'confirmWorkDone')}
           </button>
@@ -284,11 +284,11 @@ export function CustomerBookingActions({
       )}
 
       {payment?.status === 'disputed' && (
-        <div role="alert" className="rounded-2xl border border-rose-300 bg-rose-50 p-5 space-y-2">
-          <h3 className="font-bold text-rose-900">
+        <div role="alert" className="rounded-[20px] border border-[var(--lt-danger-border)] bg-[var(--lt-danger-bg)] p-6 space-y-2">
+          <h3 className="font-medium text-[var(--lt-danger-fg)]">
             {lang === 'hi' ? 'भुगतान विवादित है' : 'Payment Disputed'}
           </h3>
-          <p className="text-sm text-rose-800">
+          <p className="text-sm text-[var(--lt-danger-fg)]/90">
             {lang === 'hi'
               ? 'कारीगर ने भुगतान प्राप्ति में अंतर बताया है। सहायता के लिए नीचे समस्या दर्ज करें या दोबारा विवरण भेजें।'
               : 'The professional flagged a payment disagreement. You can open a support case below or contact them directly.'}
@@ -298,9 +298,9 @@ export function CustomerBookingActions({
 
       {((booking.status === 'completed' && (!payment || payment.status === 'due')) ||
         (booking.status === 'closed_incomplete' && payment?.status === 'due')) && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-          <h3 className="font-bold">{t(lang, 'recordPayment')}</h3>
-          <p className="text-xs text-slate-600">
+        <div className="lt-card p-6 space-y-3">
+          <h3 className="font-medium text-[var(--lt-ink)]">{t(lang, 'recordPayment')}</h3>
+          <p className="text-xs text-[var(--lt-ink-muted)]">
             {lang === 'hi'
               ? 'कारीगर को सीधे भुगतान करें। इस साइट पर कभी भी UPI पिन या OTP न डालें।'
               : 'Pay the worker directly. Never enter a UPI PIN or banking OTP on this site.'}
@@ -312,7 +312,7 @@ export function CustomerBookingActions({
               aria-label={lang === 'hi' ? 'भुगतान का तरीका' : 'Payment method'}
               value={payMethod}
               onChange={(e) => setPayMethod(e.target.value as 'upi_direct' | 'cash')}
-              className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+              className="lt-input px-3.5 py-2 text-sm"
             >
               <option value="upi_direct">{lang === 'hi' ? 'सीधा UPI' : 'Direct UPI'}</option>
               <option value="cash">{lang === 'hi' ? 'नकद (Cash)' : 'Cash'}</option>
@@ -325,13 +325,13 @@ export function CustomerBookingActions({
               placeholder={lang === 'hi' ? 'UPI रेफरेंस / UTR (वैकल्पिक)' : 'Optional UPI UTR / ref'}
               value={payRef}
               onChange={(e) => setPayRef(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3 py-2 text-sm min-h-[44px]"
+              className="lt-input px-3.5 py-2 text-sm min-h-[44px]"
             />
             <button
               type="button"
               disabled={busy}
               onClick={submitPayment}
-              className="rounded-xl bg-teal-700 text-white font-semibold px-4 py-2.5 text-sm hover:bg-teal-800 disabled:opacity-50"
+              className="lt-btn-primary px-5 py-2.5 text-sm disabled:opacity-50"
             >
               {t(lang, 'recordPayment')}
             </button>
@@ -340,8 +340,8 @@ export function CustomerBookingActions({
       )}
 
       {booking.status === 'completed' && !hasReview && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-          <h3 className="font-bold">{lang === 'hi' ? 'पूरे काम की समीक्षा दें' : 'Rate completed job'}</h3>
+        <div className="lt-card p-6 space-y-3">
+          <h3 className="font-medium text-[var(--lt-ink)]">{lang === 'hi' ? 'पूरे काम की समीक्षा दें' : 'Rate completed job'}</h3>
           <div className="flex flex-wrap gap-3">
             <select
               id="customer-review-rating"
@@ -349,10 +349,10 @@ export function CustomerBookingActions({
               aria-label={lang === 'hi' ? 'रेटिंग' : 'Rating'}
               value={rating}
               onChange={(e) => setRating(Number(e.target.value))}
-              className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+              className="lt-input px-3.5 py-2 text-sm lt-tabular"
             >
               {[5, 4, 3, 2, 1].map((n) => (
-                <option key={n} value={n}>{n} ★</option>
+                <option key={n} value={n}>{n} / 5</option>
               ))}
             </select>
             <input
@@ -360,16 +360,16 @@ export function CustomerBookingActions({
               name="comment"
               type="text"
               aria-label={lang === 'hi' ? 'समीक्षा टिप्पणी' : 'Review comment'}
-              placeholder={lang === 'hi' ? 'समय की पाबंदी और काम के बारे में लिखें...' : 'Share feedback on punctuality & work...'}
+              placeholder={lang === 'hi' ? 'समय की पाबंदी और काम के बारे में लिखें' : 'Share feedback on punctuality and work'}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              className="flex-1 min-w-[200px] rounded-xl border border-slate-300 px-3 py-2 text-sm min-h-[44px]"
+              className="lt-input flex-1 min-w-[200px] px-3.5 py-2 text-sm min-h-[44px]"
             />
             <button
               type="button"
               disabled={busy}
               onClick={submitReview}
-              className="rounded-xl bg-slate-900 text-white font-semibold px-4 py-2.5 text-sm hover:bg-slate-800 disabled:opacity-50"
+              className="lt-btn-primary px-5 py-2.5 text-sm disabled:opacity-50"
             >
               {t(lang, 'submitReview')}
             </button>
@@ -382,30 +382,30 @@ export function CustomerBookingActions({
           type="button"
           disabled={busy}
           onClick={() => callBookingAction('cancel', { reason: 'Customer cancelled before work' })}
-          className="rounded-xl border border-rose-300 text-rose-800 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-rose-50 disabled:opacity-50"
+          className="inline-flex items-center justify-center rounded-full border border-[var(--lt-danger-border)] text-[var(--lt-danger-fg)] bg-[var(--lt-danger-bg)] px-5 py-2.5 text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-opacity"
         >
           {t(lang, 'cancelBooking')}
         </button>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2">
-        <h3 className="font-bold text-sm">{t(lang, 'getHelp')}</h3>
-        <div className="flex flex-wrap gap-2">
+      <div className="lt-card p-6 space-y-3">
+        <h3 className="font-medium text-sm text-[var(--lt-ink)]">{t(lang, 'getHelp')}</h3>
+        <div className="flex flex-wrap gap-2.5">
           <input
             id="customer-case-summary"
             name="caseSummary"
             type="text"
             aria-label={lang === 'hi' ? 'समस्या का विवरण' : 'Issue summary'}
-            placeholder={lang === 'hi' ? 'समस्या लिखें (7-दिन कार्य सहायता)...' : 'Describe issue (7-day workmanship window)...'}
+            placeholder={lang === 'hi' ? 'समस्या लिखें (7-दिन कार्य सहायता)' : 'Describe issue (7-day workmanship window)'}
             value={caseSummary}
             onChange={(e) => setCaseSummary(e.target.value)}
-            className="flex-1 min-w-[220px] rounded-xl border border-slate-300 px-3 py-2 text-sm min-h-[44px]"
+            className="lt-input flex-1 min-w-[220px] px-3.5 py-2 text-sm min-h-[44px]"
           />
           <button
             type="button"
             disabled={busy}
             onClick={openHelpCase}
-            className="rounded-xl border border-slate-300 bg-slate-100 px-4 py-2.5 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50"
+            className="lt-btn-secondary px-5 py-2.5 text-sm disabled:opacity-50"
           >
             {t(lang, 'getHelp')}
           </button>

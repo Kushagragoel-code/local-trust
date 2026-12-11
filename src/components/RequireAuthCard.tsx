@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Lock } from 'lucide-react';
+import { Lock, ArrowRight } from 'lucide-react';
 import type { Language } from '@/modules/types';
 
 export function RequireAuthCard({
@@ -23,16 +23,19 @@ export function RequireAuthCard({
           : 'Sign in with Phone OTP to continue';
 
   return (
-    <div className="max-w-md mx-auto rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-4 shadow-xs">
-      <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mx-auto">
-        <Lock className="w-6 h-6" aria-hidden="true" />
+    <div className="max-w-md mx-auto lt-card p-7 sm:p-8 text-center space-y-5">
+      <div className="w-12 h-12 rounded-2xl bg-[var(--lt-surface-muted)] border border-[var(--lt-border)] text-[var(--lt-ink)] flex items-center justify-center mx-auto">
+        <Lock className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
       </div>
-      <h1 className="text-xl font-bold text-slate-900">{title}</h1>
+      <h1 className="text-xl font-medium tracking-[-0.02em] text-[var(--lt-ink)]">{title}</h1>
       <Link
         href={`/login?role=${role}`}
-        className="inline-flex items-center justify-center rounded-xl bg-teal-700 text-white font-semibold px-6 py-3 text-sm hover:bg-teal-800 min-h-[44px]"
+        className="lt-btn-primary pl-6 pr-2.5 py-2 text-sm"
       >
-        {lang === 'hi' ? 'लॉगिन पेज पर जाएं' : 'Go to Login'}
+        <span>{lang === 'hi' ? 'लॉगिन पेज पर जाएं' : 'Go to Login'}</span>
+        <span className="w-7 h-7 rounded-full bg-[var(--lt-accent-fg)] text-[var(--lt-accent)] inline-flex items-center justify-center">
+          <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+        </span>
       </Link>
     </div>
   );

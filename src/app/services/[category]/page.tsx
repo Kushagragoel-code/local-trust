@@ -21,11 +21,11 @@ export default async function CategoryResultsPage({
 
   if (!category || !category.isActive) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
-        <h1 className="text-xl font-bold">
+      <div className="lt-card p-7 space-y-4">
+        <h1 className="text-xl font-medium text-[var(--lt-ink)]">
           {lang === 'hi' ? 'यह सेवा अभी उपलब्ध नहीं है' : 'Category not yet available'}
         </h1>
-        <Link href="/" className="inline-flex items-center text-teal-700 font-semibold">
+        <Link href="/" className="lt-btn-secondary px-5 py-2 text-sm">
           {lang === 'hi' ? 'होम पर वापस जाएं' : 'Back to Home'}
         </Link>
       </div>
@@ -44,4 +44,3 @@ export default async function CategoryResultsPage({
     />
   );
 }
-

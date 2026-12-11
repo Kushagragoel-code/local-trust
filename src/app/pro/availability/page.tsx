@@ -9,7 +9,7 @@ export default async function ProAvailabilityPage() {
   const pro = getStore().professionals.get(user.id);
   if (!pro) {
     return (
-      <div className="p-6 bg-white rounded-xl border border-slate-200 text-sm text-slate-700">
+      <div className="lt-card p-6 text-sm text-[var(--lt-ink-secondary)]">
         {lang === 'hi' ? 'कारीगर प्रोफ़ाइल नहीं मिली।' : 'Professional profile not found.'}
       </div>
     );
@@ -17,9 +17,11 @@ export default async function ProAvailabilityPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{lang === 'hi' ? 'उपलब्धता और दूरी सीमा' : 'Availability & Service Radius'}</h1>
-      <div className="rounded-2xl bg-slate-900 text-white p-6 space-y-4">
-        <p className="text-sm text-slate-300">
+      <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[var(--lt-ink)]">
+        {lang === 'hi' ? 'उपलब्धता और दूरी सीमा' : 'Availability & Service Radius'}
+      </h1>
+      <div className="lt-card-dark p-6 sm:p-8 space-y-5">
+        <p className="text-sm text-[var(--lt-card-contrast-muted)] leading-relaxed">
           {lang === 'hi'
             ? 'अपनी सेवा का दायरा (अधिकतम 5 किमी पायलट सीमा) चुनें और आज की उपलब्धता चालू/बंद करें।'
             : 'Choose your travel radius (up to the 5 km pilot cap) and toggle same-day availability.'}

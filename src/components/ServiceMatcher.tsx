@@ -139,49 +139,51 @@ export function ServiceMatcher({
   }, [categoryId, serviceId, bookingKind, lang]);
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{serviceName ?? categoryName}</h1>
-          <p className="text-sm text-slate-600">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[var(--lt-ink)]">
+            {serviceName ?? categoryName}
+          </h1>
+          <p className="text-sm text-[var(--lt-ink-muted)]">
             {lang === 'hi'
               ? `इंदिरानगर क्षेत्र • ${formatDistanceKm(radiusUsedM)} दायरे में सत्यापित कारीगर`
               : `Indiranagar Cluster • Verified pros within ${formatDistanceKm(radiusUsedM)}`}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex gap-2">
+        <div className="grid grid-cols-2 sm:inline-flex gap-1.5 rounded-full bg-[var(--lt-surface-muted)] border border-[var(--lt-border)] p-1.5">
           <button
             type="button"
             onClick={() => setBookingKind('scheduled')}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition inline-flex items-center justify-center gap-1.5 ${
+            className={`min-h-[40px] px-4 py-2 rounded-full text-sm font-medium transition-[background-color,color] duration-200 inline-flex items-center justify-center gap-1.5 ${
               bookingKind === 'scheduled'
-                ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                ? 'bg-[var(--lt-accent)] text-[var(--lt-accent-fg)]'
+                : 'text-[var(--lt-ink-secondary)] hover:text-[var(--lt-ink)]'
             }`}
           >
-            <Calendar className="w-4 h-4" aria-hidden="true" />
+            <Calendar className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
             {lang === 'hi' ? 'शेड्यूल करें' : 'Schedule Slot'}
           </button>
           <button
             type="button"
             onClick={() => setBookingKind('same_day')}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition inline-flex items-center justify-center gap-1.5 ${
+            className={`min-h-[40px] px-4 py-2 rounded-full text-sm font-medium transition-[background-color,color] duration-200 inline-flex items-center justify-center gap-1.5 ${
               bookingKind === 'same_day'
-                ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                ? 'bg-[var(--lt-accent)] text-[var(--lt-accent-fg)]'
+                : 'text-[var(--lt-ink-secondary)] hover:text-[var(--lt-ink)]'
             }`}
           >
-            <Navigation className="w-4 h-4" aria-hidden="true" />
+            <Navigation className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
             {lang === 'hi' ? 'आज ही बुलाएं' : 'Same-day'}
           </button>
         </div>
       </div>
 
       {bookingKind === 'scheduled' && slots.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Clock className="w-4 h-4 text-teal-700" aria-hidden="true" />
+        <div className="lt-card p-5 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-medium text-[var(--lt-ink)]">
+            <Clock className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
             {lang === 'hi' ? 'अपनी पसंदीदा तारीख और समय चुनें' : 'Choose your preferred date & time slot'}
           </div>
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
@@ -192,10 +194,10 @@ export function ServiceMatcher({
                   key={slot.iso}
                   type="button"
                   onClick={() => setSelectedSlotIso(slot.iso)}
-                  className={`min-h-[44px] rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold border transition ${
+                  className={`min-h-[44px] rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-colors duration-200 lt-tabular ${
                     active
-                      ? 'bg-teal-700 text-white border-teal-700'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-[var(--lt-accent)] text-[var(--lt-accent-fg)] border-transparent'
+                      : 'bg-[var(--lt-surface-muted)] text-[var(--lt-ink-secondary)] border-[var(--lt-border)] hover:text-[var(--lt-ink)]'
                   }`}
                 >
                   {slot.label}
@@ -207,30 +209,30 @@ export function ServiceMatcher({
       )}
 
       {fetchError && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <div role="alert" className="rounded-[18px] border border-[var(--lt-danger-border)] bg-[var(--lt-danger-bg)] px-4 py-3 text-sm text-[var(--lt-danger-fg)]">
           {fetchError}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
-          {lang === 'hi' ? 'नज़दीकी कारीगर लोड हो रहे हैं...' : 'Loading nearby professionals...'}
+        <div className="lt-card p-8 text-center text-sm text-[var(--lt-ink-muted)]">
+          {lang === 'hi' ? 'नज़दीकी कारीगर लोड हो रहे हैं' : 'Loading nearby professionals'}
         </div>
       ) : matches.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-3">
-          <h2 className="text-lg font-bold text-slate-900">{t(lang, 'noProsFound')}</h2>
+        <div className="lt-card p-8 text-center space-y-4">
+          <h2 className="text-lg font-medium text-[var(--lt-ink)]">{t(lang, 'noProsFound')}</h2>
           {bookingKind === 'same_day' && (
             <button
               type="button"
               onClick={() => setBookingKind('scheduled')}
-              className="rounded-xl bg-teal-700 text-white font-semibold px-5 py-2.5 text-sm hover:bg-teal-800"
+              className="lt-btn-primary px-6 py-2.5 text-sm"
             >
               {t(lang, 'tryScheduled')}
             </button>
           )}
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-5">
           {matches.map(({ professional, phoneE164, serviceOffering, distanceM, estimatedTravelMin, isNewWorker }) => (
             <WorkerProfileCard
               key={`${professional.userId}-${serviceOffering.id}`}
@@ -270,33 +272,33 @@ export function ServiceMatcher({
         aria-labelledby="call-modal-title"
         onClose={() => setCallTarget(null)}
         {...({ closedby: 'any' } as Record<string, string>)}
-        className="m-auto w-full max-w-sm rounded-2xl bg-white p-0 shadow-2xl border border-slate-200 text-slate-900"
+        className="m-auto w-full max-w-sm rounded-[22px] bg-[var(--lt-surface)] p-0 shadow-[var(--lt-shadow-canvas)] border border-[var(--lt-border-strong)] text-[var(--lt-ink)]"
       >
         {callTarget && (
           <div className="p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 id="call-modal-title" className="font-bold text-lg">
+              <h3 id="call-modal-title" className="font-medium text-lg">
                 {t(lang, 'callModalTitle')}
               </h3>
               <button
                 type="button"
                 onClick={() => setCallTarget(null)}
                 aria-label={lang === 'hi' ? 'कॉल विंडो बंद करें' : 'Close call dialog'}
-                className="p-2 rounded-lg hover:bg-slate-100 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
+                className="p-2 rounded-full hover:bg-[var(--lt-surface-muted)] min-h-[44px] min-w-[44px] inline-flex items-center justify-center transition-colors"
               >
-                <X className="w-5 h-5" aria-hidden="true" />
+                <X className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
               </button>
             </div>
-            <div className="rounded-xl bg-teal-50 border border-teal-200 p-4 space-y-1">
-              <div className="font-bold text-teal-950">{callTarget.pro.displayName}</div>
-              <div className="text-sm text-teal-800">{callTarget.pro.locality}</div>
+            <div className="lt-card-muted p-4 space-y-1">
+              <div className="font-medium text-[var(--lt-ink)]">{callTarget.pro.displayName}</div>
+              <div className="text-sm text-[var(--lt-ink-muted)]">{callTarget.pro.locality}</div>
             </div>
-            <p className="text-xs text-slate-600">{t(lang, 'callModalNote')}</p>
+            <p className="text-xs text-[var(--lt-ink-muted)] leading-relaxed">{t(lang, 'callModalNote')}</p>
             <a
               href={`tel:${callTarget.phone ?? '+919845011111'}`}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 text-white font-semibold px-4 py-3 text-sm hover:bg-emerald-800 min-h-[48px]"
+              className="lt-btn-primary w-full px-4 py-3 text-sm min-h-[48px] lt-tabular"
             >
-              <Phone className="w-4 h-4" aria-hidden="true" />
+              <Phone className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
               {formatPhoneDisplay(callTarget.phone)}
             </a>
           </div>

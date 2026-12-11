@@ -11,21 +11,21 @@ export default async function AdminCasesPage() {
   const canResolve = Boolean(user?.roles.some((r) => r === 'support' || r === 'super_admin'));
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-bold">
+    <div className="space-y-6">
+      <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[var(--lt-ink)]">
         {lang === 'hi' ? 'शिकायतें और सुरक्षा मामले' : 'Complaints & Safety Cases'}
       </h1>
       {cases.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+        <div className="lt-card p-6 text-sm text-[var(--lt-ink-muted)]">
           {lang === 'hi' ? 'कोई खुला मामला नहीं है।' : 'No open cases.'}
         </div>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           {cases.map((c) => (
-            <div key={c.id} className="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-1 text-sm">
+            <div key={c.id} className="lt-card p-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1.5 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <strong>{c.id}</strong>
+                  <strong className="font-medium text-[var(--lt-ink)]">{c.id}</strong>
                   <StatusBadge
                     label={formatCasePriority(lang, c.priority)}
                     tone={c.priority === 'critical_safety' ? 'danger' : 'warn'}
@@ -35,8 +35,8 @@ export default async function AdminCasesPage() {
                     tone={c.status === 'resolved' ? 'success' : 'neutral'}
                   />
                 </div>
-                <p>{c.summary}</p>
-                <p className="text-xs text-slate-600">
+                <p className="text-[var(--lt-ink-secondary)]">{c.summary}</p>
+                <p className="text-xs text-[var(--lt-ink-muted)] lt-tabular">
                   {lang === 'hi' ? 'पावती समय-सीमा' : 'Ack due'}: {formatIstDateTime(c.acknowledgeDueAt)} •{' '}
                   {lang === 'hi' ? 'समाधान समय-सीमा' : 'Resolve due'}: {formatIstDateTime(c.resolveDueAt)}
                 </p>

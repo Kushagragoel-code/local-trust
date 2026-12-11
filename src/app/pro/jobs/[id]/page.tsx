@@ -15,9 +15,9 @@ export default async function ProJobDetailPage({ params }: { params: Promise<{ i
 
   if (!booking || (booking.professionalId !== user.id && !user.roles.includes('super_admin'))) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2">
-        <h1 className="text-xl font-bold">{lang === 'hi' ? 'काम नहीं मिला' : 'Job not found or forbidden'}</h1>
-        <Link href="/pro" className="text-teal-700 font-semibold text-sm">
+      <div className="lt-card p-7 space-y-3">
+        <h1 className="text-xl font-medium text-[var(--lt-ink)]">{lang === 'hi' ? 'काम नहीं मिला' : 'Job not found or forbidden'}</h1>
+        <Link href="/pro" className="lt-btn-secondary px-5 py-2 text-sm">
           {lang === 'hi' ? 'वापस जाएं' : 'Back to Today'}
         </Link>
       </div>
@@ -34,27 +34,29 @@ export default async function ProJobDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 shadow-xs">
+      <div className="lt-card p-6 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">{(lang === 'hi' ? svc?.nameHi : svc?.nameEn) ?? booking.serviceId}</h1>
+          <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[var(--lt-ink)]">
+            {(lang === 'hi' ? svc?.nameHi : svc?.nameEn) ?? booking.serviceId}
+          </h1>
           <StatusBadge label={formatBookingStatus(lang, booking.status)} tone={booking.status === 'completed' ? 'success' : 'warn'} />
         </div>
-        <p className="text-slate-700">{booking.jobDescription}</p>
-        <div className="grid gap-2 sm:grid-cols-2 text-sm text-slate-600 pt-3 border-t border-slate-100">
-          <div>{lang === 'hi' ? 'पता' : 'Location'}: <strong className="text-slate-900">{addressDisplay}</strong></div>
-          <div>{lang === 'hi' ? 'समय' : 'Slot'}: <strong className="text-slate-900">{formatIstDateTime(booking.scheduledStart)}</strong></div>
-          <div>{t(lang, 'visitFee')}: <strong className="text-slate-900">{formatInrFromPaise(booking.disclosedVisitFeePaise)}</strong></div>
-          <div>{lang === 'hi' ? 'अनुरोध समाप्ति' : 'Expires'}: <strong className="text-slate-900">{formatIstDateTime(booking.requestExpiresAt)}</strong></div>
+        <p className="text-sm text-[var(--lt-ink-secondary)] leading-relaxed">{booking.jobDescription}</p>
+        <div className="grid gap-3 sm:grid-cols-2 text-sm text-[var(--lt-ink-muted)] pt-3 border-t border-[var(--lt-border)] lt-tabular">
+          <div>{lang === 'hi' ? 'पता' : 'Location'}: <strong className="font-medium text-[var(--lt-ink)]">{addressDisplay}</strong></div>
+          <div>{lang === 'hi' ? 'समय' : 'Slot'}: <strong className="font-medium text-[var(--lt-ink)]">{formatIstDateTime(booking.scheduledStart)}</strong></div>
+          <div>{t(lang, 'visitFee')}: <strong className="font-medium text-[var(--lt-ink)]">{formatInrFromPaise(booking.disclosedVisitFeePaise)}</strong></div>
+          <div>{lang === 'hi' ? 'अनुरोध समाप्ति' : 'Expires'}: <strong className="font-medium text-[var(--lt-ink)]">{formatIstDateTime(booking.requestExpiresAt)}</strong></div>
         </div>
         {booking.problemVideoId && (
-          <div className="pt-3 border-t border-slate-100 space-y-2">
-            <div className="text-xs font-bold text-slate-600">
+          <div className="pt-3 border-t border-[var(--lt-border)] space-y-2">
+            <div className="text-xs font-medium text-[var(--lt-ink-muted)]">
               {lang === 'hi' ? 'ग्राहक द्वारा भेजा गया समस्या वीडियो' : 'Customer Problem Video'}
             </div>
             <video
               controls
               src={`/api/uploads/video?id=${encodeURIComponent(booking.problemVideoId)}`}
-              className="w-full max-w-md max-h-64 rounded-xl bg-black"
+              className="w-full max-w-md max-h-64 rounded-[16px] bg-black"
             />
           </div>
         )}

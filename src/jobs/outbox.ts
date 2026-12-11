@@ -18,7 +18,7 @@ export async function processOutboxBatch(nowMs = Date.now()) {
     try {
       await smsAdapter.sendTransactionalSms(
         '+919845000001',
-        `LocalTrust update: ${event.eventType}`,
+        `NexDo update: ${event.eventType}`,
         event.idempotencyKey
       );
       event.status = 'completed';

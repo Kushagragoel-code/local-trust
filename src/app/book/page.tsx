@@ -18,11 +18,11 @@ export default async function BookPage({
 
   if (!pro || pro.profileStatus !== 'approved' || !offering || !service) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
-        <h1 className="text-xl font-bold">
+      <div className="lt-card p-7 space-y-4">
+        <h1 className="text-xl font-medium text-[var(--lt-ink)]">
           {lang === 'hi' ? 'पहले एक योग्य कारीगर चुनें' : 'Select an eligible professional first'}
         </h1>
-        <Link href="/" className="inline-flex items-center text-teal-700 font-semibold text-sm">
+        <Link href="/" className="lt-btn-secondary px-5 py-2 text-sm">
           {lang === 'hi' ? 'सेवाएं देखें' : 'Browse services'}
         </Link>
       </div>
@@ -30,8 +30,8 @@ export default async function BookPage({
   }
 
   return (
-    <div className="max-w-2xl mx-auto rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
-      <h1 className="text-2xl font-bold text-slate-900">
+    <div className="max-w-2xl mx-auto lt-card p-6 sm:p-8 space-y-5">
+      <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[var(--lt-ink)]">
         {lang === 'hi' ? 'बुकिंग अनुरोध की पुष्टि करें' : 'Confirm booking request'}
       </h1>
       <BookingForm

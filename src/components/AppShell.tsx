@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ShieldCheck, Globe, LogIn, LogOut } from 'lucide-react';
+import { ShieldCheck, Globe, LogIn, LogOut, ArrowRight, Sun, Moon } from 'lucide-react';
 import type { Language, User } from '@/modules/types';
 import { t } from '@/lib/i18n';
 
@@ -15,14 +15,14 @@ interface AppShellProps {
 
 export function StatusBadge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'success' | 'warn' | 'danger' }) {
   const styles = {
-    neutral: 'bg-slate-100 text-slate-800 border-slate-300',
-    success: 'bg-emerald-50 text-emerald-900 border-emerald-300',
-    warn: 'bg-amber-50 text-amber-900 border-amber-300',
-    danger: 'bg-rose-50 text-rose-900 border-rose-300',
+    neutral: 'bg-[var(--lt-surface-muted)] text-[var(--lt-ink-secondary)] border-[var(--lt-border-strong)]',
+    success: 'bg-[var(--lt-verified-bg)] text-[var(--lt-verified-fg)] border-[var(--lt-verified-border)]',
+    warn: 'bg-[var(--lt-warn-bg)] text-[var(--lt-warn-fg)] border-[var(--lt-warn-border)]',
+    danger: 'bg-[var(--lt-danger-bg)] text-[var(--lt-danger-fg)] border-[var(--lt-danger-border)]',
   }[tone];
 
   return (
-    <span className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${styles}`}>
+    <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium leading-none ${styles}`}>
       {label}
     </span>
   );
@@ -64,6 +64,17 @@ export function AppShell({ user, lang, children }: AppShellProps) {
             { href: '/help', label: t(lang, 'customerNavHelp') },
           ];
 
+  function toggleTheme() {
+    const root = document.documentElement;
+    const nextDark = !root.classList.contains('dark');
+    root.classList.toggle('dark', nextDark);
+    try {
+      localStorage.setItem('nexdo-theme', nextDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }
+
   async function toggleLang() {
     if (switchingLang) return;
     setSwitchingLang(true);
@@ -89,91 +100,120 @@ export function AppShell({ user, lang, children }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white sticky top-0 z-30 shadow-2xs">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2 font-bold text-lg text-teal-800">
-              <ShieldCheck className="w-6 h-6 text-teal-700" aria-hidden="true" />
-              <span>{t(lang, 'brand')}</span>
-            </Link>
-            {user && (
-              <span className="hidden sm:inline text-xs text-slate-500 border-l pl-3 border-slate-200">
-                {isAdmin ? t(lang, 'adminDashboard') : isPro ? t(lang, 'proDashboard') : t(lang, 'customerDashboard')}
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {user && (
-              <span className="text-xs text-slate-600 mr-1">
-                {t(lang, 'signedIn')}: <strong className="text-slate-900">{user.displayName}</strong>
-              </span>
-            )}
-            {!user ? (
+    <div className="min-h-screen p-2 sm:p-4 md:p-6 lg:p-8">
+      <div className="max-w-[1380px] mx-auto min-h-[calc(100vh-1rem)] sm:min-h-[calc(100vh-2rem)] md:min-h-[calc(100vh-4rem)] rounded-[20px] sm:rounded-[26px] md:rounded-[28px] bg-[var(--lt-bg-canvas)] border border-[var(--lt-border)] shadow-[var(--lt-shadow-canvas)] flex flex-col">
+        <header className="relative z-30 border-b border-[var(--lt-border)] px-3 sm:px-6 lg:px-8 py-3">
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5">
+            {/* Left: Brand logo & context */}
+            <div className="flex items-center gap-3 min-w-0 shrink-0">
               <Link
-                href={`/login?role=${isAdmin ? 'admin' : isPro ? 'professional' : 'customer'}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 text-white px-4 py-2 text-sm font-semibold hover:bg-teal-800 min-h-[44px]"
+                href="/"
+                className="inline-flex items-center gap-2.5 text-[var(--lt-ink)] hover:opacity-85 transition-opacity min-h-[44px]"
               >
-                <LogIn className="w-4 h-4" aria-hidden="true" />
-                {lang === 'hi' ? 'लॉगिन करें' : 'Login'}
+                <span className="w-9 h-9 rounded-[10px] bg-[var(--lt-accent)] text-[var(--lt-accent-fg)] inline-flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-[18px] h-[18px]" strokeWidth={1.6} aria-hidden="true" />
+                </span>
+                <span className="font-semibold text-base sm:text-lg tracking-[-0.02em] text-[var(--lt-ink)]">
+                  {t(lang, 'brand')}
+                </span>
               </Link>
-            ) : (
+              {user && (
+                <span className="hidden 2xl:inline-flex items-center text-xs text-[var(--lt-ink-muted)] border-l border-[var(--lt-border-strong)] pl-3">
+                  {isAdmin ? t(lang, 'adminDashboard') : isPro ? t(lang, 'proDashboard') : t(lang, 'customerDashboard')}
+                </span>
+              )}
+            </div>
+
+            {/* Center: Pill navigation */}
+            <nav
+              aria-label="Primary"
+              className="order-3 lg:order-2 w-full lg:w-auto flex justify-start lg:justify-center overflow-x-auto pb-1 lg:pb-0"
+            >
+              <div className="lt-glass inline-flex items-center gap-1 rounded-full p-1 min-h-[44px]">
+                {navItems.map((item) => {
+                  const active = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`whitespace-nowrap rounded-full px-3.5 sm:px-4 py-1.5 text-[13px] sm:text-sm font-medium min-h-[36px] inline-flex items-center transition-[background-color,color] duration-150 ${
+                        active
+                          ? 'bg-[var(--lt-accent)] text-[var(--lt-accent-fg)]'
+                          : 'text-[var(--lt-ink-secondary)] hover:bg-[var(--lt-surface-muted)] hover:text-[var(--lt-ink)]'
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </nav>
+
+            {/* Right: User state, Theme switch, Language switch, Auth action */}
+            <div className="order-2 lg:order-3 flex items-center gap-2 ml-auto lg:ml-0 shrink-0">
+              {user && (
+                <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full bg-[var(--lt-surface)] border border-[var(--lt-border)] px-3 py-1.5 text-xs text-[var(--lt-ink-muted)]">
+                  {t(lang, 'signedIn')}: <strong className="font-medium text-[var(--lt-ink)]">{user.displayName}</strong>
+                </span>
+              )}
+
               <button
                 type="button"
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 px-3.5 py-2 text-sm font-semibold hover:bg-slate-50"
+                onClick={toggleTheme}
+                aria-label={lang === 'hi' ? 'थीम बदलें' : 'Toggle color theme'}
+                title={lang === 'hi' ? 'लाइट / डार्क थीम बदलें' : 'Switch light / dark theme'}
+                className="lt-glass inline-flex items-center justify-center rounded-full w-11 h-11 text-[var(--lt-ink)] hover:bg-[var(--lt-surface-raised)] transition-colors cursor-pointer"
               >
-                <LogOut className="w-4 h-4" aria-hidden="true" />
-                {lang === 'hi' ? 'लॉग आउट' : 'Logout'}
+                <Sun className="w-[17px] h-[17px] hidden dark:block" strokeWidth={1.6} aria-hidden="true" />
+                <Moon className="w-[17px] h-[17px] dark:hidden" strokeWidth={1.6} aria-hidden="true" />
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={toggleLang}
-              disabled={switchingLang}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 text-teal-900 px-3.5 py-2 text-sm font-semibold hover:bg-teal-100 disabled:opacity-50"
-            >
-              <Globe className="w-4 h-4 text-teal-700" aria-hidden="true" />
-              {lang === 'en' ? 'हिंदी में देखें' : 'View in English'}
-            </button>
-          </div>
-        </div>
+              <button
+                type="button"
+                onClick={toggleLang}
+                disabled={switchingLang}
+                className="lt-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs sm:text-sm font-medium text-[var(--lt-ink)] hover:bg-[var(--lt-surface-raised)] transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <Globe className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
+                <span>{lang === 'en' ? 'हिंदी' : 'English'}</span>
+              </button>
 
-        <nav aria-label="Primary" className="border-t border-slate-100 bg-white">
-          <div className="max-w-6xl mx-auto px-4 flex flex-wrap gap-1.5 sm:gap-2 py-2">
-            {navItems.map((item) => {
-              const active = pathname === item.href;
-              return (
+              {!user ? (
                 <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium min-h-[44px] inline-flex items-center ${
-                    active ? 'bg-teal-700 text-white shadow-2xs' : 'text-slate-700 hover:bg-slate-100'
-                  }`}
+                  href={`/login?role=${isAdmin ? 'admin' : isPro ? 'professional' : 'customer'}`}
+                  className="lt-btn-primary pl-4 pr-2 py-1.5 text-xs sm:text-sm"
                 >
-                  {item.label}
+                  <LogIn className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+                  <span>{lang === 'hi' ? 'लॉगिन' : 'Login'}</span>
+                  <span className="w-7 h-7 rounded-full bg-[var(--lt-accent-fg)] text-[var(--lt-accent)] inline-flex items-center justify-center">
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
                 </Link>
-              );
-            })}
-            {!user && (
-              <span className="ml-auto text-xs text-slate-600 self-center whitespace-nowrap pl-2">
-                {lang === 'hi' ? 'लॉगिन नहीं है (अतिथि)' : 'Not signed in (Guest)'}
-              </span>
-            )}
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="lt-btn-secondary px-3.5 py-2 text-xs sm:text-sm cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4 text-[var(--lt-ink-secondary)]" strokeWidth={1.6} aria-hidden="true" />
+                  <span>{lang === 'hi' ? 'लॉग आउट' : 'Logout'}</span>
+                </button>
+              )}
+            </div>
           </div>
-        </nav>
-      </header>
+        </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">{children}</main>
+        <main className="flex-1 w-full max-w-[1220px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
+          {children}
+        </main>
 
-      <footer className="border-t border-slate-200 bg-white py-4 text-xs text-slate-500">
-        <div className="max-w-6xl mx-auto px-4 flex flex-wrap justify-between gap-2">
-          <span>{t(lang, 'footerPilot')}</span>
-          <span>{t(lang, 'footerPay')}</span>
-        </div>
-      </footer>
+        <footer className="mt-auto border-t border-[var(--lt-border)] px-4 sm:px-8 py-5 text-xs text-[var(--lt-ink-muted)]">
+          <div className="max-w-[1220px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <span>{t(lang, 'footerPilot')}</span>
+            <span>{t(lang, 'footerPay')}</span>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }

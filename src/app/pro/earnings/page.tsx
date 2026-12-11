@@ -20,30 +20,34 @@ export default async function ProEarningsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{lang === 'hi' ? 'कमाई का विवरण' : 'Recorded Service Income'}</h1>
-        <p className="text-sm text-slate-600">
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[var(--lt-ink)]">
+          {lang === 'hi' ? 'कमाई का विवरण' : 'Recorded Service Income'}
+        </h1>
+        <p className="text-sm text-[var(--lt-ink-muted)]">
           {lang === 'hi'
             ? 'ग्राहकों से सीधे मिले नकद/UPI भुगतान का रिकॉर्ड (यह प्लेटफॉर्म वॉलेट नहीं है)।'
             : 'Record of direct Cash/UPI payments from customers. Not a platform wallet balance.'}
         </p>
       </div>
 
-      <div className="rounded-2xl bg-gradient-to-r from-teal-800 to-emerald-800 text-white p-6 shadow-sm">
-        <div className="text-xs text-teal-100">
+      <div className="lt-card-dark p-6 sm:p-8">
+        <div className="text-xs text-[var(--lt-card-contrast-muted)]">
           {lang === 'hi' ? 'पुष्ट की गई नकद/UPI कमाई' : 'Confirmed Cash/UPI Received'}
         </div>
-        <div className="text-3xl font-bold mt-1">{formatInrFromPaise(confirmedTotal)}</div>
+        <div className="text-3xl sm:text-4xl font-medium tracking-[-0.02em] mt-2 lt-tabular text-[var(--lt-card-contrast-fg)]">
+          {formatInrFromPaise(confirmedTotal)}
+        </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-        <h2 className="font-bold">{lang === 'hi' ? 'भुगतान सूची' : 'Payment Records'}</h2>
+      <div className="lt-card p-6 space-y-3">
+        <h2 className="font-medium text-lg text-[var(--lt-ink)]">{lang === 'hi' ? 'भुगतान सूची' : 'Payment Records'}</h2>
         {myPayments.length === 0 ? (
-          <p className="text-sm text-slate-500">{lang === 'hi' ? 'अभी कोई भुगतान रिकॉर्ड नहीं है।' : 'No payment records yet.'}</p>
+          <p className="text-sm text-[var(--lt-ink-muted)]">{lang === 'hi' ? 'अभी कोई भुगतान रिकॉर्ड नहीं है।' : 'No payment records yet.'}</p>
         ) : (
           myPayments.map((p) => (
-            <div key={p.id} className="flex justify-between items-center border-t border-slate-100 pt-3 first:border-t-0 text-sm">
-              <span>
+            <div key={p.id} className="flex flex-wrap justify-between items-center gap-3 border-t border-[var(--lt-border)] pt-3.5 first:border-t-0 first:pt-0 text-sm">
+              <span className="text-[var(--lt-ink-secondary)] lt-tabular">
                 {p.bookingId} •{' '}
                 {p.method
                   ? p.method === 'upi_direct'
@@ -57,8 +61,10 @@ export default async function ProEarningsPage() {
                     ? 'लंबित'
                     : 'Pending'}
               </span>
-              <div className="flex items-center gap-2">
-                <strong>{formatInrFromPaise(p.confirmedAmountPaise ?? p.reportedAmountPaise ?? p.expectedAmountPaise)}</strong>
+              <div className="flex items-center gap-2.5">
+                <strong className="font-medium text-[var(--lt-ink)] lt-tabular">
+                  {formatInrFromPaise(p.confirmedAmountPaise ?? p.reportedAmountPaise ?? p.expectedAmountPaise)}
+                </strong>
                 <StatusBadge label={formatPaymentStatus(lang, p.status)} tone={p.status === 'professional_confirmed_received' ? 'success' : 'warn'} />
               </div>
             </div>

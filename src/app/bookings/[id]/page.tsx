@@ -19,11 +19,11 @@ export default async function CustomerBookingDetailPage({
 
   if (!booking || (booking.customerId !== user.id && !user.roles.includes('super_admin'))) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2">
-        <h1 className="text-xl font-bold">
+      <div className="lt-card p-7 space-y-3">
+        <h1 className="text-xl font-medium text-[var(--lt-ink)]">
           {lang === 'hi' ? 'बुकिंग नहीं मिली या अनुमति नहीं है' : 'Booking not found or access denied'}
         </h1>
-        <Link href="/bookings" className="text-teal-700 font-semibold text-sm">
+        <Link href="/bookings" className="lt-btn-secondary px-5 py-2 text-sm">
           {t(lang, 'backToBookings')}
         </Link>
       </div>
@@ -43,9 +43,9 @@ export default async function CustomerBookingDetailPage({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 shadow-xs">
+      <div className="lt-card p-6 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[var(--lt-ink)]">
             {(lang === 'hi' ? svc?.nameHi : svc?.nameEn) ?? booking.serviceId}
           </h1>
           <StatusBadge
@@ -53,22 +53,22 @@ export default async function CustomerBookingDetailPage({
             tone={booking.status === 'completed' ? 'success' : 'warn'}
           />
         </div>
-        <p className="text-sm text-slate-700">{booking.jobDescription}</p>
-        <div className="grid gap-2 sm:grid-cols-2 text-sm text-slate-600 pt-2 border-t border-slate-100">
-          <div>{lang === 'hi' ? 'कारीगर' : 'Professional'}: <strong className="text-slate-900">{pro?.displayName}</strong></div>
-          <div>{lang === 'hi' ? 'समय' : 'Slot'}: <strong className="text-slate-900">{formatIstDateTime(booking.scheduledStart)}</strong></div>
-          <div>{lang === 'hi' ? 'पता' : 'Address'}: <strong className="text-slate-900">{booking.exactAddressSnapshot}</strong></div>
-          <div>{t(lang, 'visitFee')}: <strong className="text-slate-900">{formatInrFromPaise(booking.disclosedVisitFeePaise)}</strong></div>
+        <p className="text-sm text-[var(--lt-ink-secondary)] leading-relaxed">{booking.jobDescription}</p>
+        <div className="grid gap-3 sm:grid-cols-2 text-sm text-[var(--lt-ink-muted)] pt-3 border-t border-[var(--lt-border)] lt-tabular">
+          <div>{lang === 'hi' ? 'कारीगर' : 'Professional'}: <strong className="font-medium text-[var(--lt-ink)]">{pro?.displayName}</strong></div>
+          <div>{lang === 'hi' ? 'समय' : 'Slot'}: <strong className="font-medium text-[var(--lt-ink)]">{formatIstDateTime(booking.scheduledStart)}</strong></div>
+          <div>{lang === 'hi' ? 'पता' : 'Address'}: <strong className="font-medium text-[var(--lt-ink)]">{booking.exactAddressSnapshot}</strong></div>
+          <div>{t(lang, 'visitFee')}: <strong className="font-medium text-[var(--lt-ink)]">{formatInrFromPaise(booking.disclosedVisitFeePaise)}</strong></div>
         </div>
         {booking.problemVideoId && (
-          <div className="pt-3 border-t border-slate-100 space-y-2">
-            <div className="text-xs font-bold text-slate-600">
+          <div className="pt-3 border-t border-[var(--lt-border)] space-y-2">
+            <div className="text-xs font-medium text-[var(--lt-ink-muted)]">
               {lang === 'hi' ? 'समस्या का रिकॉर्ड किया गया वीडियो' : 'Recorded Problem Video'}
             </div>
             <video
               controls
               src={`/api/uploads/video?id=${encodeURIComponent(booking.problemVideoId)}`}
-              className="w-full max-w-md max-h-64 rounded-xl bg-black"
+              className="w-full max-w-md max-h-64 rounded-[16px] bg-black"
             />
           </div>
         )}
@@ -76,13 +76,13 @@ export default async function CustomerBookingDetailPage({
 
       {/* Parallel state summary: Booking vs Quote vs Payment */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">{t(lang, 'bookingProgress')}</div>
-          <div className="font-bold mt-1">{formatBookingStatus(lang, booking.status)}</div>
+        <div className="lt-card p-5">
+          <div className="text-xs text-[var(--lt-ink-muted)]">{t(lang, 'bookingProgress')}</div>
+          <div className="font-medium text-[var(--lt-ink)] mt-1.5">{formatBookingStatus(lang, booking.status)}</div>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">{t(lang, 'quoteStatus')}</div>
-          <div className="font-bold mt-1">
+        <div className="lt-card p-5">
+          <div className="text-xs text-[var(--lt-ink-muted)]">{t(lang, 'quoteStatus')}</div>
+          <div className="font-medium text-[var(--lt-ink)] mt-1.5 lt-tabular">
             {quotes[0]
               ? `v${quotes[0].versionNumber} • ${formatQuoteStatus(lang, quotes[0].status)} (${formatInrFromPaise(quotes[0].totalPaise)})`
               : booking.priceMode === 'fixed'
@@ -92,9 +92,9 @@ export default async function CustomerBookingDetailPage({
                   : 'No quote yet'}
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">{t(lang, 'paymentStatus')}</div>
-          <div className="font-bold mt-1">
+        <div className="lt-card-dark p-5">
+          <div className="text-xs text-[var(--lt-card-contrast-muted)]">{t(lang, 'paymentStatus')}</div>
+          <div className="font-medium text-[var(--lt-card-contrast-fg)] mt-1.5">
             {payment ? formatPaymentStatus(lang, payment.status) : formatPaymentStatus(lang, 'not_due')}
           </div>
         </div>
@@ -111,15 +111,15 @@ export default async function CustomerBookingDetailPage({
         lang={lang}
       />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-        <h2 className="font-bold">{t(lang, 'timeline')}</h2>
-        <ul className="space-y-2 text-sm">
+      <section className="lt-card p-6 space-y-3">
+        <h2 className="font-medium text-lg text-[var(--lt-ink)]">{t(lang, 'timeline')}</h2>
+        <ul className="space-y-2.5 text-sm">
           {events.map((ev) => (
-            <li key={ev.id} className="flex justify-between border-b border-slate-100 pb-2 last:border-b-0">
-              <span>
-                <strong>{formatBookingStatus(lang, ev.toStatus)}</strong> — {ev.reason}
+            <li key={ev.id} className="flex flex-wrap justify-between gap-2 border-b border-[var(--lt-border)] pb-2.5 last:border-b-0 last:pb-0">
+              <span className="text-[var(--lt-ink-secondary)]">
+                <strong className="font-medium text-[var(--lt-ink)]">{formatBookingStatus(lang, ev.toStatus)}</strong> — {ev.reason}
               </span>
-              <span className="text-xs text-slate-400">{formatIstDateTime(ev.createdAt)}</span>
+              <span className="text-xs text-[var(--lt-ink-muted)] lt-tabular">{formatIstDateTime(ev.createdAt)}</span>
             </li>
           ))}
         </ul>

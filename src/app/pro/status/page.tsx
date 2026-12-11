@@ -14,23 +14,25 @@ export default async function ProStatusPage() {
   );
 
   return (
-    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
-      <h1 className="text-2xl font-bold">{lang === 'hi' ? 'सत्यापन स्थिति' : 'Verification Status'}</h1>
+    <div className="lt-card p-6 sm:p-7 space-y-4">
+      <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[var(--lt-ink)]">
+        {lang === 'hi' ? 'सत्यापन स्थिति' : 'Verification Status'}
+      </h1>
       {!app ? (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-[var(--lt-ink-muted)]">
           {lang === 'hi' ? 'कोई लंबित आवेदन नहीं।' : 'No pending application.'}{' '}
-          <Link href="/pro/verification" className="text-teal-700 font-semibold">
+          <Link href="/pro/verification" className="text-[var(--lt-ink)] underline font-medium">
             {lang === 'hi' ? 'यहाँ आवेदन करें' : 'Apply here'}
           </Link>
           .
         </p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <StatusBadge label={formatProfileStatus(lang, app.status)} tone={app.status === 'approved' ? 'success' : 'warn'} />
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-[var(--lt-ink-secondary)]">
             {lang === 'hi' ? 'सत्यापन टिप्पणी' : 'Assessor notes'}: {app.assessorNotes ?? (lang === 'hi' ? 'समीक्षाधीन (लक्ष्य: 2 कार्यदिवस)' : 'Under review (target: 2 working days)')}
           </p>
-          {app.rejectionReason && <p className="text-sm text-rose-700">{app.rejectionReason}</p>}
+          {app.rejectionReason && <p className="text-sm text-[var(--lt-danger-fg)]">{app.rejectionReason}</p>}
         </div>
       )}
     </div>
